@@ -1,0 +1,48 @@
+name: Publicar demo contable
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'demo-contable/**'
+      - 'index.html'
+      - 'lector.js'
+      - 'interpretar_v10.mjs'
+      - '.github/workflows/publicar-demo.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-demo-contable
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener repositorio
+        uses: actions/checkout@v4
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Preparar sitio con demo y lector
+        run: |
+          mkdir -p _site/demo-contable
+          cp demo-contable/index.html _site/demo-contable/index.html
+          cp index.html _site/index.html
+          cp lector.js _site/lector.js
+          cp interpretar_v10.mjs _site/interpretar_v10.mjs
+          cp README.md _site/README.md
+      - name: Subir sitio
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Publicar
+        id: deployment
+        uses: actions/deploy-pages@v4
