@@ -98,7 +98,7 @@ const seed={
 let data=load();
 let page="inicio",detailId=null,detailTab="Resumen";
 function clone(x){return JSON.parse(JSON.stringify(x))}
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||"null");return x&&x.version===1?x.data:clone(seed)}catch(e){return clone(seed)}}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||"null");if(!x||x.version!==1)return clone(seed);const loaded=x.data||{},defaults=clone(seed);["categories","costCenters","distributionRules"].forEach(k=>{if(!Array.isArray(loaded[k]))loaded[k]=defaults[k]});["services","imputations","docs","purchases","suppliers","articles","receptionRules"].forEach(k=>{if(!Array.isArray(loaded[k]))loaded[k]=defaults[k]});return loaded}catch(e){return clone(seed)}}
 function save(){localStorage.setItem(KEY,JSON.stringify({version:1,data:data}))}
 function money(n){if(n===null||n===undefined||n==="")return "—";return new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:2}).format(Number(n))}
 function date(s){if(!s)return "—";const a=s.split("-");return a.length===3?a[2]+"/"+a[1]+"/"+a[0]:s}
