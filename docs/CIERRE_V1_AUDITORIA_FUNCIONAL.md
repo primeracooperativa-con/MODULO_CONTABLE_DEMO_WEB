@@ -1,0 +1,223 @@
+# Cierre funcional V1 — Auditoría de la demo y brechas de implementación
+
+**Proyecto:** Primera Cooperativa — Módulo Contable  
+**Base auditada:** rama `main`, archivo `demo-contable/index.html`  
+**Commit base:** `97a6122667cb4bf49eba0ac527304b6a19ce833a`  
+**Rama de trabajo:** `cierre-v1/auditoria-y-especificacion`  
+**Fecha de revisión:** 02/12/2026
+
+## 1. Propósito y alcance
+
+Este documento registra la primera auditoría funcional de la demo existente y traduce las decisiones ya aprobadas en brechas verificables para el cierre del Módulo Contable V1.
+
+No crea un módulo nuevo ni amplía el alcance. No incluye presupuestos, tesorería independiente, planificación financiera ni otros circuitos no solicitados.
+
+La demo es la referencia de diseño y comportamiento existente; no debe confundirse con una implementación productiva ni con la especificación completa.
+
+## 2. Estado de la demo encontrada
+
+El archivo auditado contiene estas secciones navegables:
+
+- Inicio
+- Compras
+- Comprobantes
+- Artículos
+- Proveedores
+- Servicios y Gastos
+- Imputaciones
+- Costos y consumos
+- Informes
+
+Incluye datos ficticios, lector de comprobantes V16.1 integrado en la sección Comprobantes, sugerencias de vinculación documental y exportaciones CSV.
+
+### 2.1 Capacidades que sí están presentes en la demo
+
+| Área | Evidencia funcional en el código | Estado |
+|---|---|---|
+| Navegación y panel | Renderizado de páginas y resumen de pendientes | Demo navegable |
+| Compras | Operaciones, detalle, documentos relacionados e historial | Demo navegable |
+| Comprobantes | Alta manual, importación de JSON del lector, filtros y vínculos sugeridos | Parcial |
+| Lector | Iframe del lector independiente y flujo de importación JSON | Integrado para demostración |
+| Proveedores | Consulta y alta provisional local | Parcial / simulada |
+| Artículos | Consulta y propuesta de alta local | Parcial / simulada |
+| Servicios y gastos | Alta simple con proveedor, fecha, importe, sector y estado | Parcial |
+| Imputaciones | Alta por porcentaje, importe o cantidad con control de suma | Parcial |
+| Costos y consumos | Panel con cifras fijas ilustrativas | Visualización no operativa |
+| Informes | Exportaciones CSV de documentos, artículos e imputaciones | Parcial |
+
+## 3. Brechas funcionales verificadas
+
+### 3.1 Imputaciones
+
+La demo permite crear una distribución, pero:
+- utiliza tres destinos fijos: Empaque, Frigorífico y Administración;
+- no permite agregar libremente sectores o centros de costos;
+- no dispone de subsectores/centros de costos configurables;
+- no implementa criterios guardados y reutilizables;
+- no implementa copia de una distribución previa;
+- la acción “Ver / editar” no edita: muestra un aviso;
+- la distribución no está vinculada al detalle de renglones de una factura;
+- el formulario no permite distribuir un renglón de factura entre varios destinos.
+
+**Cierre requerido:** imputación total, dividida o automática; por importes o porcentajes; criterios reutilizables; excepciones por operación sin alterar la regla original; centros de costos jerárquicos; imputación por renglón; control de suma y trazabilidad.
+
+### 3.2 Servicios y gastos
+
+La pantalla actual registra un gasto simple y un único sector. No ofrece:
+- imputación por renglón o concepto;
+- varias categorías en una misma factura;
+- distribución entre varios sectores;
+- centros de costos;
+- criterios de distribución guardados;
+- asociación documental completa con el comprobante de origen.
+
+**Cierre requerido:** los servicios y gastos deben integrarse al comprobante/documento de origen y a la misma estructura de imputaciones, sin duplicar documentos ni generar stock.
+
+### 3.3 Proveedores y artículos
+
+La demo informa expresamente que las altas son locales/simuladas y que no modifica el Maestro Central.
+
+**Cierre requerido:** definir y conectar el contrato real con el maestro central, respetando las decisiones aprobadas del Bloque A: CUIT opcional; homologación contable; documentación CUIT, IIBB y bancaria; edición recomendada; múltiples unidades; artículos bajo criterio contable. La creación provisional no debe equivaler a homologación definitiva.
+
+### 3.4 Compras, recepción y documentación
+
+La demo contiene operaciones, documentos asociados, cantidades documentadas/recibidas, historial y estados ilustrativos. Las reglas de recepción por sector figuran explícitamente como pendientes de definición en la propia demo.
+
+**Cierre requerido:** contrastar las pantallas y reglas con las definiciones aprobadas del Bloque B: inicio y recepción con ambas modalidades; diferencias registradas; distribución con ambas modalidades; notas de crédito y débito vinculadas. No asumir que la demo ya satisface estas reglas por el solo hecho de mostrar pantallas relacionadas.
+
+### 3.5 Comprobantes y lector
+
+La importación del lector evita duplicar un comprobante ya existente y solicita revisión nuevamente si cambia fecha, importe o moneda de un documento validado/vinculado. La interfaz también aclara que importar la lectura no valida contablemente ni registra stock.
+
+Limitaciones observadas:
+- el alta manual indica que no procesa adjuntos;
+- el JSON importado no sustituye el resguardo del comprobante original;
+- la lectura no equivale a validación fiscal ni contable;
+- el flujo de lectura/importación requiere revisión funcional y técnica antes de producción.
+
+**Cierre requerido:** conservar el lector existente y su flujo aprobado; establecer claramente los estados de lectura, revisión, validación y vinculación; preservar el documento original mediante el repositorio documental que se defina para producción.
+
+### 3.6 Persistencia, seguridad e integración
+
+La demo usa `localStorage` y datos semilla en el navegador. La acción de restablecimiento reemplaza los datos locales por la semilla. No hay en este archivo una conexión a API, autenticación real, autorización de servidor ni persistencia multiusuario.
+
+**Cierre requerido:** reemplazar la persistencia local por servicios y almacenamiento del ERP; definir identidad y permisos en backend; registrar auditoría de acciones; acordar contratos de API y tratamiento de archivos. No desplegar esta demo como si fuera una aplicación productiva.
+
+### 3.7 Costos e informes
+
+Las tarjetas y gráficos de Costos y consumos usan importes, porcentajes y variaciones fijas de ejemplo. Los informes exportan CSV desde los datos locales de la demo.
+
+**Cierre requerido:** calcular los informes desde registros confirmados, aplicar filtros por período/proveedor/sector/categoría/cuenta cuando corresponda y separar datos confirmados de pendientes. No mostrar cifras ilustrativas como resultados reales.
+
+## 4. Decisiones funcionales aprobadas que deben conservarse
+
+### Bloque A — Datos maestros y configuración
+
+- CUIT: opcional.
+- Homologación: contable.
+- Documentación: CUIT, IIBB y bancaria.
+- Edición: recomendada.
+- Unidades: múltiples.
+- Artículos: criterio contable.
+
+### Bloque B — Compras, recepción y documentación
+
+- Inicio de operación: ambas modalidades.
+- Recepción: ambas modalidades.
+- Diferencias: registrar.
+- Distribución: ambas modalidades.
+- Notas de crédito/débito: vinculadas.
+
+### Bloque C — Servicios, gastos, imputaciones y costos
+
+- Inicio: ambas modalidades.
+- Documentación: provisional.
+- Categorías: editables.
+- Recurrencia: sí.
+- Impuestos: detalle.
+- Distribución: completa.
+- Destino: sector-contabilidad.
+- Aprobación: Contabilidad.
+- Informes: ambas modalidades.
+- Catálogos: provisionales.
+
+### Bloque D — Gastos y sectorización
+
+- Imputación total a un sector, dividida manualmente o automática.
+- Distribución manual por importes o porcentajes.
+- Criterios automáticos reutilizables y modificables para una operación particular sin alterar la regla habitual.
+- Sectores y centros de costos en dos niveles, administrables por Contabilidad.
+- Categoría y cuenta contable diferenciadas del destino sectorial.
+- Centro de costos Gastos Generales / Corporativos.
+- Una factura puede contener varios renglones, cada uno con categoría, sector, centro de costos e importe propios.
+- Una factura sin detalle de renglones puede distribuirse desde el encabezado.
+- Control de sumas, pendientes, duplicados y excepciones.
+- Historial de modificaciones y responsable.
+- Informes trazables hasta el documento de origen.
+
+### Pagos
+
+Contabilidad ya dispone de un sistema para administrar pagos. No desarrollar un circuito paralelo de Tesorería ni convertir la demo en un segundo sistema de pagos. Las definiciones conversadas sobre pago dividido y medios de pago no deben ampliar este alcance; cualquier intercambio con el sistema existente se limitará a la integración estrictamente necesaria y a confirmar con Contabilidad qué dato requiere consultar.
+
+## 5. Reglas transversales de aceptación
+
+1. Un documento se registra una sola vez y mantiene su identidad durante todo el circuito.
+2. Los renglones y distribuciones no deben duplicar el comprobante original.
+3. La suma de importes imputados debe coincidir con el importe distribuible del documento o renglón, contemplando de forma explícita impuestos y componentes según la regla contable aprobada.
+4. Una distribución automática incompleta o sin datos suficientes no se confirma silenciosamente.
+5. Una excepción puntual no modifica el criterio reutilizable.
+6. Las categorías, sectores y centros deshabilitados conservan sus referencias históricas.
+7. Las sugerencias automáticas no se confirman sin la intervención requerida por el circuito.
+8. Los estados pendientes no se mezclan con datos confirmados en los informes.
+9. Las acciones de alta provisional, homologación, validación y aprobación son estados distintos.
+10. Las correcciones conservan el antecedente, usuario, fecha y motivo.
+11. Ninguna acción de demo puede presentarse como operación real en maestros, stock, contabilidad o pagos.
+12. No se agregan módulos ni circuitos ajenos al alcance aprobado.
+
+## 6. Matriz de trabajo para cerrar V1
+
+| Paquete | Trabajo | Criterio de cierre |
+|---|---|---|
+| 1. Especificación A-C | Recuperar y consolidar reglas, campos, estados y excepciones aprobados | Documento funcional sin contradicciones |
+| 2. Compras/documentos | Completar correspondencia de pantallas y reglas del Bloque B | Casos de recepción, diferencias, vínculos y notas de crédito/débito |
+| 3. Gastos/imputaciones | Diseñar e implementar el Bloque D sobre la estructura existente | Imputación total/dividida/automática, renglones, centros y criterios |
+| 4. Maestros | Integración con proveedor/artículo y homologación | Contratos reales y permisos |
+| 5. Persistencia y seguridad | Sustituir almacenamiento local y acciones simuladas | API, persistencia compartida, autenticación, permisos y auditoría |
+| 6. Informes | Reemplazar cifras ilustrativas por consultas reales | Totales verificables, filtros y trazabilidad |
+| 7. Pruebas | Probar recorridos completos y excepciones | Evidencia reproducible y criterios de aceptación aprobados |
+
+## 7. Casos mínimos de prueba
+
+1. Alta de proveedor provisional con CUIT omitido.
+2. Solicitud de homologación contable con documentación requerida.
+3. Alta/propuesta de artículo con varias unidades y criterio contable.
+4. Operación de compra con recepción completa.
+5. Operación de compra con recepción parcial y diferencia registrada.
+6. Vinculación de factura, remito y nota de crédito/débito.
+7. Comprobante duplicado: conservar identidad y vínculos; solicitar nueva revisión si cambian datos críticos.
+8. Factura de un solo renglón imputada al 100% a un sector.
+9. Factura de varios renglones imputados a distintos sectores/categorías.
+10. Renglón individual dividido entre varios centros de costos.
+11. Factura sin renglones detallados distribuida desde encabezado.
+12. Criterio guardado reutilizado en una operación y modificado solo para esa operación.
+13. Distribución incompleta: impedir confirmación y señalar diferencia.
+14. Gasto general mantenido como corporativo o distribuido con criterio explícito.
+15. Informe que excluye pendientes y permite rastrear cada importe hasta su comprobante.
+16. Usuario sin permiso: impedir la acción en backend, no solo ocultar el botón.
+17. Dos usuarios consultan el mismo registro persistido y ven la misma versión.
+18. Auditoría de corrección: conserva valor anterior, valor nuevo, usuario, fecha y motivo.
+
+## 8. Límites de esta auditoría
+
+- Esta revisión inspeccionó el código de la demo en `main`, no una instalación desplegada ni una base de datos productiva.
+- No se verificó todavía la API real del ERP ni sus contratos. Por eso la compatibilidad técnica queda pendiente de contraste con el repositorio/API correspondiente.
+- Las decisiones A-C se consignan conforme a las aprobaciones registradas en el relevamiento. Para completar el detalle campo por campo, se debe recuperar la especificación íntegra ya trabajada; no inventar campos que no estén en las fuentes.
+- No se considera aprobada ninguna ampliación del alcance.
+
+## 9. Dictamen
+
+**Estado actual: DEMO FUNCIONAL PARCIAL — NO LISTA PARA PRODUCCIÓN.**
+
+La demo es una base visual y de flujo reutilizable. El cierre principal no consiste en crear otro sistema, sino en completar el circuito de gastos/imputaciones aprobado, conectar los maestros y servicios reales, sustituir persistencia local y simulaciones, y verificar reglas y pruebas.
+
+La rama de trabajo se mantiene separada de `main`. Este documento no modifica la demo ni declara implementadas las brechas.
