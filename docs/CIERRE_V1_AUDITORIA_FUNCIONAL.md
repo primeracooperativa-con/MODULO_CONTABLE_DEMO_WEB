@@ -319,3 +319,15 @@ Esta comprobación no simula DOM ni reemplaza las pruebas funcionales en Chrome.
 La rama contiene mejoras de demo y documentación, y el JavaScript supera una comprobación sintáctica. Sin embargo, **no es una entrega productiva ni una integración ERP lista**. El impedimento técnico no puede resolverse inventando endpoints o escribiendo un backend nuevo sin conocer la API institucional y sus permisos.
 
 La entrega honesta posible con las fuentes actuales es una demo funcional de validación local más una especificación de integración y pruebas. Para pasar de allí a producción se requiere el contrato o repositorio del backend/ERP, y ejecutar las pruebas de navegador y de seguridad sobre el entorno autorizado.
+
+
+## 17. Ajustes posteriores y última verificación
+
+Se agregaron además a la demo:
+- administración local de categorías de gastos (alta y deshabilitación lógica);
+- acceso directo para guardar un criterio desde una imputación específica;
+- el formulario de gastos filtra categorías deshabilitadas y conserva el nombre de las categorías históricas.
+
+Último archivo verificado: `demo-contable/index.html`, blob `d80964739640eae8b293b66d9ebbfe77b4cae802`. El bloque JavaScript volvió a superar la comprobación sintáctica (1 bloque, sin error de parseo).
+
+La verificación sigue siendo sintáctica. No se afirma prueba de interacción de navegador, persistencia multiusuario ni integración productiva.
