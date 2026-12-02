@@ -221,3 +221,36 @@ Contabilidad ya dispone de un sistema para administrar pagos. No desarrollar un 
 La demo es una base visual y de flujo reutilizable. El cierre principal no consiste en crear otro sistema, sino en completar el circuito de gastos/imputaciones aprobado, conectar los maestros y servicios reales, sustituir persistencia local y simulaciones, y verificar reglas y pruebas.
 
 La rama de trabajo se mantiene separada de `main`. Este documento no modifica la demo ni declara implementadas las brechas.
+
+
+## 10. Primer cambio funcional implementado en la rama de cierre
+
+**Archivo:** `demo-contable/index.html`  
+**Commit:** `28fc04cb0ce7f655dbedcb837b76af34a7983ce1`
+
+Se corrigió una brecha concreta del flujo de imputaciones:
+
+- El formulario deja de limitar los destinos a Empaque, Frigorífico y Administración.
+- Permite seleccionar hasta seis destinos entre los sectores de demostración y Gastos Generales / Corporativos.
+- Permite crear una imputación con destinos variables.
+- La acción “Editar” abre el formulario con los datos existentes.
+- Al editar, conserva el ID de la imputación y actualiza sus datos.
+- Controla destinos repetidos, valores negativos, base nula/cero, ausencia de destinos y diferencias de suma.
+- Mantiene el registro en estado “Pendiente de revisión” después de crear o modificar; no lo aprueba automáticamente.
+- Guarda historial local de creación/modificación en la demo.
+
+**Límite deliberado:** esto sigue siendo una mejora de demostración sobre `localStorage`. No equivale a centros de costos reales, reglas reutilizables, aprobación con permisos de servidor ni persistencia compartida. No se ha desplegado ni fusionado en `main`.
+
+## 11. Verificación pendiente del cambio
+
+Antes de considerar cerrada esta mejora se deben ejecutar pruebas de navegador para:
+1. Crear distribución porcentual con dos y más destinos.
+2. Crear distribución por importes.
+3. Crear distribución por cantidades.
+4. Rechazar suma incompleta o excedida.
+5. Rechazar valores negativos, destinos duplicados y base cero.
+6. Editar una imputación existente y verificar que conserva su ID.
+7. Recargar la demo y comprobar persistencia local.
+8. Confirmar que la imputación modificada vuelve a pendiente de revisión.
+
+La rama contiene el cambio de código, pero estas pruebas de navegador todavía no están certificadas.
