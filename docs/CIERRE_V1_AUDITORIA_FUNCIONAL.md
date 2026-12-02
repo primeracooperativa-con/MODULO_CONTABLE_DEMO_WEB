@@ -338,3 +338,16 @@ La verificación sigue siendo sintáctica. No se afirma prueba de interacción d
 Se agregó una migración defensiva al cargar datos de demostración: si el navegador conserva un conjunto V1 anterior sin los nuevos catálogos `categories`, `costCenters` o `distributionRules`, se incorporan los valores semilla faltantes sin reemplazar los registros existentes de servicios, imputaciones, documentos, compras, proveedores o artículos.
 
 El cambio también superó nuevamente el análisis sintáctico del bloque JavaScript. La conservación real de los datos debe verificarse en Chrome con una copia de datos locales previa; no se afirma haber ejecutado esa prueba de navegador.
+
+
+## 19. Captura desde cámara del teléfono
+
+Se incorporó en la sección Comprobantes una acción específica **“Fotografiar con la cámara”**:
+- abre el selector/captura de imagen del dispositivo mediante `accept="image/*"` y `capture="environment"`, solicitando preferentemente la cámara trasera;
+- toma la imagen elegida y la entrega al campo de archivo del lector V16.1 ya integrado, sin modificar el código ni las reglas internas del lector;
+- el lector muestra la foto seleccionada, y la persona debe presionar “Leer automáticamente”, revisar/corregir los datos y exportar el JSON como en el circuito habitual;
+- si el lector todavía no terminó de cargar o el navegador no permite acceder al iframe, se muestra un mensaje de error y queda disponible la carga habitual desde el propio lector.
+
+**Alcance actual:** una fotografía por captura/lectura. Para varias páginas, se deben procesar las páginas como lecturas separadas por ahora; todavía no se construye un PDF multipágina desde una secuencia de fotos. El comportamiento exacto del selector/cámara depende del navegador y del dispositivo, y requiere prueba en un teléfono real con la demo servida por HTTPS.
+
+Se agregó un caso Playwright que verifica la transferencia de un archivo de imagen al lector embebido y la habilitación de “Leer automáticamente”. El test automatizado simula la selección de archivo; no reemplaza la prueba física de la cámara del teléfono.
