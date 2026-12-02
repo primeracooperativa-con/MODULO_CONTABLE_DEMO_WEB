@@ -1,0 +1,24 @@
+name: Demo Contable - pruebas funcionales
+
+on:
+  push:
+    branches: [cierre-v1/auditoria-y-especificacion]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npm install --no-save http-server
+      - run: npm run test:e2e
