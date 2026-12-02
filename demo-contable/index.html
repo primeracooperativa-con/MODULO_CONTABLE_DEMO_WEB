@@ -215,7 +215,7 @@ function renderDocs(){
  const q=document.getElementById("doc-search"),f=document.getElementById("doc-status"),jsonInput=document.getElementById("reader-json"),cameraInput=document.getElementById("camera-capture"),cameraStatus=document.getElementById("camera-status");
  cameraInput.addEventListener("change",e=>{
   const file=e.target.files&&e.target.files[0];if(!file)return;
-  if(!/^image\\/(jpeg|png|webp|heic|heif)$/i.test(file.type)){toast("La cámara debe entregar una imagen JPG, PNG o WEBP compatible con el lector.");cameraInput.value="";return;}
+  if(!/^image\/(jpeg|png|webp)$/i.test(file.type)){toast("La cámara debe entregar una imagen JPG, PNG o WEBP compatible con el lector.");cameraInput.value="";return;}
   try{
    const frame=document.getElementById("reader-frame"),reader=frame&&frame.contentWindow;
    const target=reader&&reader.document.getElementById("file");
