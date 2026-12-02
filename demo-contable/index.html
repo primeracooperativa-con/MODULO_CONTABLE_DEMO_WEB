@@ -234,9 +234,9 @@ function renderSuppliers(){
 function renderServices(){
  const rows=data.services.map(s=>{
   const lines=(s.lines||[]).map(x=>esc(x.category)+" · "+esc(x.sector)+(x.costCenter?" / "+esc(x.costCenter):"")+" · "+money(x.amount)).join("<br>");
-  return '<tr><td><span class="main-text">'+esc(s.name)+'</span><span class="sub-text">'+s.id+(s.documentId?" · "+esc(s.documentId):"")+'</span></td><td>'+esc(s.provider)+'</td><td>'+date(s.date)+'</td><td>'+((s.lines||[]).length?lines:esc(s.sector||"Pendiente"))+'</td><td>'+money(s.amount)+'</td><td>'+tag(s.status)+'</td></tr>';
+  return '<tr><td><span class="main-text">'+esc(s.name)+'</span><span class="sub-text">'+s.id+(s.documentId?" · "+esc(s.documentId):"")+'</span></td><td>'+esc(s.provider)+'</td><td>'+date(s.date)+'</td><td>'+((s.lines||[]).length?lines:esc(s.sector||"Pendiente"))+'</td><td>'+money(s.amount)+'</td><td>'+tag(s.status)+'</td><td><button class="link-btn" data-action="edit-service" data-id="'+esc(s.id)+'">Editar</button></td></tr>';
  }).join("");
- const body='<div class="notice info"><strong>Servicios y gastos sin stock</strong>Se registran una sola vez y pueden distribuirse por concepto entre categorías, sectores y centros de costos. Esta demo conserva datos locales ficticios.</div><div class="card">'+table(["Concepto / referencia","Proveedor","Fecha","Imputación por concepto","Total","Estado"],rows)+'</div>';
+ const body='<div class="notice info"><strong>Servicios y gastos sin stock</strong>Se registran una sola vez y pueden distribuirse por concepto entre categorías, sectores y centros de costos. Esta demo conserva datos locales ficticios.</div><div class="card">'+table(["Concepto / referencia","Proveedor","Fecha","Imputación por concepto","Total","Estado","Acción"],rows)+'</div>';
  pageShell("Servicios y Gastos","Registro de gastos y servicios con distribución por concepto, sector y centro de costos.",btn("＋ Registrar servicio/gasto","new-service","primary"),body);
 }
 function renderImputations(){
@@ -272,13 +272,15 @@ function newArticle(){
 function newSupplier(){
  modal("Alta provisional de proveedor",'<div class="notice info"><strong>Autonomía de Contabilidad (simulada)</strong>En el diseño aprobado, usuarios habilitados de Contabilidad podrán completar el alta ordinaria en el Maestro Central sin intervención del administrador general. Esta demo no modifica el maestro real.</div><div class="form-grid">'+field("Razón social","name","Razón social completa")+field("Nombre comercial","trade","Nombre comercial")+field("CUIT / identificador","tax","00-00000000-0")+field("Localidad","city","Localidad")+field("Condición fiscal","taxcondition","Según constancia")+field("Correo de contacto","email","correo@ejemplo.com","")+'</div>',"Crear proveedor provisional","save-supplier");
 }
-function newService(){
+function newService(serviceId){
+ const existing=serviceId?(data.services||[]).find(x=>x.id===serviceId):null;
  const categoryOptions=(data.categories||["Servicios","Mantenimiento","Insumos","Combustibles","Honorarios","Seguros","Impuestos","Gastos bancarios","Otros"]).map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
- const sectorOptions=[...new Set([...sectors,"Gastos Generales / Corporativos"])].map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
- const centerOptions=(data.costCenters||[]).map(x=>'<option value="'+esc(x.sector+" / "+x.name)+'">'+esc(x.sector+" / "+x.name)+'</option>').join("");
- const lineFields=Array.from({length:5},(_,i)=>'<div class="card" style="padding:12px;margin:8px 0"><strong>Concepto '+(i+1)+'</strong><div class="form-grid" style="margin-top:8px"><div class="field"><label>Categoría</label><select name="line_category_'+i+'"><option value="">— Sin utilizar —</option>'+categoryOptions+'</select></div><div class="field"><label>Sector</label><select name="line_sector_'+i+'"><option value="">— Sin asignar —</option>'+sectorOptions+'</select></div><div class="field"><label>Centro de costos (opcional)</label><select name="line_center_'+i+'"><option value="">Sin centro específico</option>'+centerOptions+'</select></div>'+field("Importe del concepto","line_amount_"+i,"0,00","","number")+'</div></div>').join("");
- const docOptions=(data.docs||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.id+" · "+x.type+" "+x.number+" · "+x.supplier)+'</option>').join("");
- modal("Registrar servicio o gasto",'<div class="notice info">Cargá el documento una sola vez y distribuí sus conceptos. Los renglones sin importe se ignoran; el total imputado debe coincidir con el total del gasto.</div><div class="form-grid">'+field("Concepto general","name","Ej. Servicio de mantenimiento")+field("Proveedor","provider","Razón social")+field("Fecha","date","","2026-11-27","date")+field("Importe total","amount","0,00","","number")+'<div class="field full"><label>Comprobante relacionado (opcional)</label><select name="documentId"><option value="">Sin vincular</option>'+docOptions+'</select></div></div><div class="card" style="padding:12px;margin-top:12px"><strong>Distribución por concepto</strong><p class="hint">Asigná categoría, sector y, si corresponde, centro de costos. Podés dejar filas vacías.</p>'+lineFields+'</div><div class="field"><label>Estado</label><select name="status"><option>Pendiente de imputación</option><option>Revisado</option></select></div>',"Validar y guardar","save-service");
+ const sectorOptions=[...new Set([...sectors,"Empaque convencional","Empaque orgánico","Gastos Generales / Corporativos"])].map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
+ const centerOptions=(data.costCenters||[]).filter(x=>x.active!==false).map(x=>'<option value="'+esc(x.sector+" / "+x.name)+'">'+esc(x.sector+" / "+x.name)+'</option>').join("");
+ const current=(existing&&existing.lines)||[];
+ const lineFields=Array.from({length:5},(_,i)=>{const line=current[i]||{};const cats='<option value="">— Sin utilizar —</option>'+categoryOptions;const secs='<option value="">— Sin asignar —</option>'+sectorOptions;const centers='<option value="">Sin centro específico</option>'+centerOptions;return '<div class="card" style="padding:12px;margin:8px 0"><strong>Concepto '+(i+1)+'</strong><div class="form-grid" style="margin-top:8px"><div class="field"><label>Categoría</label><select name="line_category_'+i+'">'+cats.replace('value="'+esc(line.category||"")+'"','value="'+esc(line.category||"")+'" selected')+'</select></div><div class="field"><label>Sector</label><select name="line_sector_'+i+'">'+secs.replace('value="'+esc(line.sector||"")+'"','value="'+esc(line.sector||"")+'" selected')+'</select></div><div class="field"><label>Centro de costos (opcional)</label><select name="line_center_'+i+'">'+centers.replace('value="'+esc(line.costCenter||"")+'"','value="'+esc(line.costCenter||"")+'" selected')+'</select></div>'+field("Importe del concepto","line_amount_"+i,"0,00",line.amount==null?"":String(line.amount),"number")+'</div></div>'}).join("");
+ const docOptions=(data.docs||[]).map(x=>'<option value="'+esc(x.id)+'" '+(existing&&existing.documentId===x.id?'selected':'')+'>'+esc(x.id+" · "+x.type+" "+x.number+" · "+x.supplier)+'</option>').join("");
+ modal(existing?"Editar servicio o gasto "+existing.id:"Registrar servicio o gasto",'<div class="notice info">Cargá el documento una sola vez y distribuí sus conceptos. Los renglones sin importe se ignoran; el total imputado debe coincidir con el total del gasto.</div><div class="form-grid">'+field("Concepto general","name","Ej. Servicio de mantenimiento",existing?existing.name:"")+field("Proveedor","provider","Razón social",existing?existing.provider:"")+field("Fecha","date","",existing?existing.date:"2026-11-27","date")+field("Importe total","amount","0,00",existing?String(existing.amount):"","number")+'<div class="field full"><label>Comprobante relacionado (opcional)</label><select name="documentId"><option value="">Sin vincular</option>'+docOptions+'</select></div></div><div class="card" style="padding:12px;margin-top:12px"><strong>Distribución por concepto</strong><p class="hint">Asigná categoría, sector y, si corresponde, centro de costos. Podés dejar filas vacías.</p>'+lineFields+'</div><div class="field"><label>Estado</label><select name="status"><option '+(!existing||existing.status==="Pendiente de imputación"?'selected':'')+'>Pendiente de imputación</option><option '+(existing&&existing.status==="Revisado"?'selected':'')+'>Revisado</option></select></div><input type="hidden" name="service_id" value="'+(existing?esc(existing.id):"")+'">',existing?"Guardar cambios":"Validar y guardar","save-service");
 }
 function newImputation(operation,imputationId,ruleId){
  const existing=imputationId?data.imputations.find(x=>x.id===imputationId):null;
@@ -338,6 +340,7 @@ function handleSubmit(form){
    const amount=Number(v["line_amount_"+i]||0),category=String(v["line_category_"+i]||"").trim(),sector=String(v["line_sector_"+i]||"").trim(),costCenter=String(v["line_center_"+i]||"").trim();
    if(!amount&&!category&&!sector&&!costCenter)continue;
    if(amount<=0||!category||!sector){toast("Cada concepto utilizado debe tener importe, categoría y sector.");return}
+   if(costCenter&&!costCenter.startsWith(sector+" / ")){toast("El centro de costos debe pertenecer al sector seleccionado.");return}
    lines.push({category,sector,costCenter,amount});
   }
   if(total<=0){toast("El importe total debe ser mayor que cero.");return}
@@ -345,9 +348,12 @@ function handleSubmit(form){
   const distributed=lines.reduce((sum,x)=>sum+x.amount,0);
   if(Math.abs(distributed-total)>.01){toast("Los conceptos suman "+money(distributed)+" y el total del gasto es "+money(total)+". Corregí la diferencia.");return}
   const linkedDoc=data.docs.find(x=>x.id===v.documentId);
-  data.services.push({id:"SG-"+String(data.services.length+1).padStart(3,"0"),name:v.name,provider:v.provider,date:v.date,amount:total,documentId:v.documentId||"",sector:[...new Set(lines.map(x=>x.sector))].join(" / "),lines,status:v.status||"Pendiente de imputación",history:[new Date().toISOString()+" · Servicio/gasto creado en demo"]});
-  if(linkedDoc){linkedDoc.expenseId="SG-"+String(data.services.length).padStart(3,"0");}
-  save();closeModal();render();toast("Servicio/gasto guardado con distribución validada.");return;
+  const existing=v.service_id?(data.services||[]).find(x=>x.id===v.service_id):null;
+  const record={name:v.name,provider:v.provider,date:v.date,amount:total,documentId:v.documentId||"",sector:[...new Set(lines.map(x=>x.sector))].join(" / "),lines,status:v.status||"Pendiente de imputación"};
+  if(existing){Object.assign(existing,record);existing.history=existing.history||[];existing.history.unshift(new Date().toISOString()+" · Servicio/gasto modificado en demo");}
+  else{record.id="SG-"+String(data.services.length+1).padStart(3,"0");record.history=[new Date().toISOString()+" · Servicio/gasto creado en demo"];data.services.push(record);}
+  if(linkedDoc){linkedDoc.expenseId=record.id;}
+  save();closeModal();render();toast(existing?"Servicio/gasto actualizado.":"Servicio/gasto guardado con distribución validada.");return;
  }
  if(action==="save-center"){
   const name=String(v.name||"").trim(),sector=String(v.sector||"").trim();
@@ -409,6 +415,7 @@ document.addEventListener("click",function(e){
  if(act==="new-article")newArticle();
  if(act==="new-supplier")newSupplier();
  if(act==="new-service")newService();
+ if(act==="edit-service")newService(null,a.dataset.id);
  if(act==="new-imputation")newImputation(a.dataset.operation);
  if(act==="edit-imputation"){const im=data.imputations.find(x=>x.id===a.dataset.id);if(im)newImputation(im.operation,im.id)}
  if(act==="save-current-rule"){const im=data.imputations[data.imputations.length-1];if(!im){toast("Primero creá una imputación.");return}const name=prompt("Nombre para reutilizar este criterio");if(name&&name.trim()){data.distributionRules=data.distributionRules||[];data.distributionRules.push({id:"DR-"+String(data.distributionRules.length+1).padStart(3,"0"),name:name.trim(),mode:im.mode,rows:im.rows.map(x=>({sector:x.sector,value:x.value??x.percent}))});save();render();toast("Criterio guardado.");}}
