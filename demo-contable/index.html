@@ -280,13 +280,15 @@ function newService(){
  const docOptions=(data.docs||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.id+" · "+x.type+" "+x.number+" · "+x.supplier)+'</option>').join("");
  modal("Registrar servicio o gasto",'<div class="notice info">Cargá el documento una sola vez y distribuí sus conceptos. Los renglones sin importe se ignoran; el total imputado debe coincidir con el total del gasto.</div><div class="form-grid">'+field("Concepto general","name","Ej. Servicio de mantenimiento")+field("Proveedor","provider","Razón social")+field("Fecha","date","","2026-11-27","date")+field("Importe total","amount","0,00","","number")+'<div class="field full"><label>Comprobante relacionado (opcional)</label><select name="documentId"><option value="">Sin vincular</option>'+docOptions+'</select></div></div><div class="card" style="padding:12px;margin-top:12px"><strong>Distribución por concepto</strong><p class="hint">Asigná categoría, sector y, si corresponde, centro de costos. Podés dejar filas vacías.</p>'+lineFields+'</div><div class="field"><label>Estado</label><select name="status"><option>Pendiente de imputación</option><option>Revisado</option></select></div>',"Validar y guardar","save-service");
 }
-function newImputation(operation,imputationId){
+function newImputation(operation,imputationId,ruleId){
  const existing=imputationId?data.imputations.find(x=>x.id===imputationId):null;
+ const selectedRule=ruleId?(data.distributionRules||[]).find(x=>x.id===ruleId):null;
  const op=(existing&&existing.operation)||operation||"OP-0042";
  const destinations=[...new Set([...sectors,"Empaque convencional","Empaque orgánico","Gastos Generales / Corporativos"])];
- const current=(existing&&existing.rows)||[{sector:"Empaque",value:62},{sector:"Frigorífico",value:38}];
+ const current=(existing&&existing.rows)||(selectedRule&&selectedRule.rows)||[{sector:"Empaque",value:62},{sector:"Frigorífico",value:38}];
  const baseTotal=existing?Number(existing.total||0):1000000;
- const mode=existing?(existing.mode==="Porcentajes"?"Por porcentajes":existing.mode==="Cantidades"?"Por cantidades":"Por importes"):"Por porcentajes";
+ const ruleMode=selectedRule&&selectedRule.mode;
+ const mode=existing?(existing.mode==="Porcentajes"?"Por porcentajes":existing.mode==="Cantidades"?"Por cantidades":"Por importes"):ruleMode?(ruleMode==="Porcentajes"?"Por porcentajes":ruleMode==="Cantidades"?"Por cantidades":"Por importes"):"Por porcentajes";
  const rows=Array.from({length:6},(_,i)=>{
   const r=current[i]||{sector:"",value:""};
   return '<div class="form-grid" style="margin-top:8px">'+selectField("Destino "+(i+1),"destination_"+i,["",...destinations]).replace('<option value="">','<option value="" selected>— Sin asignar —</option>').replace('value="'+esc(r.sector)+'"','value="'+esc(r.sector)+'" selected')+field("Valor "+(i+1),"value_"+i,"0",r.value==null?"":String(r.value),"number")+'</div>';
@@ -410,7 +412,7 @@ document.addEventListener("click",function(e){
  if(act==="new-imputation")newImputation(a.dataset.operation);
  if(act==="edit-imputation"){const im=data.imputations.find(x=>x.id===a.dataset.id);if(im)newImputation(im.operation,im.id)}
  if(act==="save-current-rule"){const im=data.imputations[data.imputations.length-1];if(!im){toast("Primero creá una imputación.");return}const name=prompt("Nombre para reutilizar este criterio");if(name&&name.trim()){data.distributionRules=data.distributionRules||[];data.distributionRules.push({id:"DR-"+String(data.distributionRules.length+1).padStart(3,"0"),name:name.trim(),mode:im.mode,rows:im.rows.map(x=>({sector:x.sector,value:x.value??x.percent}))});save();render();toast("Criterio guardado.");}}
- if(act==="use-rule"){const rule=(data.distributionRules||[]).find(x=>x.id===a.dataset.id);if(rule){const rows=rule.rows.map(x=>esc(x.sector)+" "+x.value).join(", ");toast("Criterio disponible: "+rows+". Seleccionalo al crear la imputación en la siguiente revisión.");}}
+ if(act==="use-rule"){const rule=(data.distributionRules||[]).find(x=>x.id===a.dataset.id);if(rule)newImputation(null,null,rule.id);}
  if(act==="delete-rule"){data.distributionRules=(data.distributionRules||[]).filter(x=>x.id!==a.dataset.id);save();render();toast("Criterio eliminado de la demo.");}
  if(act==="new-center"){modal("Agregar centro de costos",'<div class="form-grid">'+selectField("Sector","sector",[...sectors,"Empaque convencional","Empaque orgánico","Gastos Generales / Corporativos"])+field("Nombre del centro","name","Ej. Sala de máquinas")+'</div>',"Guardar centro","save-center");}
  if(act==="delete-center"){const c=(data.costCenters||[]).find(x=>x.id===a.dataset.id);if(c){c.active=false;save();render();toast("Centro deshabilitado; se conserva en el historial.");}}
