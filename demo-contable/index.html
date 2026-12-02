@@ -48,6 +48,15 @@
 const KEY="pc_modulo_contable_demo_v01";
 const sectors=["Empaque","Frigorífico","Maestranza","Administración","Taller Externo","Materiales"];
 const seed={
+ categories:["Servicios","Mantenimiento","Insumos","Combustibles","Honorarios","Seguros","Impuestos","Gastos bancarios","Otros"],
+ costCenters:[
+  {id:"CC-001",sector:"Frigorífico",name:"Cámaras"},
+  {id:"CC-002",sector:"Frigorífico",name:"Túneles de preenfriado"},
+  {id:"CC-003",sector:"Frigorífico",name:"Sala de máquinas"},
+  {id:"CC-004",sector:"Empaque convencional",name:"Línea convencional"},
+  {id:"CC-005",sector:"Empaque orgánico",name:"Línea orgánica"}
+ ],
+ distributionRules:[],
  suppliers:[
   {id:"PR-001",name:"Agroinsumos La Chacra de Prueba S.R.L.",trade:"La Chacra",tax:"30-71666777-2",status:"Identificado",city:"Cipolletti",docs:8},
   {id:"PR-002",name:"Ferretería El Tornillo Feliz S.A.",trade:"El Tornillo Feliz",tax:"30-70955128-1",status:"Identificado",city:"Cipolletti",docs:5},
@@ -232,8 +241,10 @@ function renderServices(){
 }
 function renderImputations(){
  const rows=data.imputations.map(m=>'<tr><td><span class="main-text">'+esc(m.id)+'</span><span class="sub-text">'+esc(m.operation)+' · '+esc(m.concept)+'</span></td><td>'+esc(m.mode)+'</td><td>'+money(m.total)+'</td><td>'+m.rows.map(r=>esc(r.sector)+" "+Number(r.percent||0).toFixed(2).replace(/\\.?0+$/,"")+"%").join("<br>")+'</td><td>'+tag(m.status)+'</td><td><button class="link-btn" data-action="edit-imputation" data-id="'+esc(m.id)+'">Editar</button></td></tr>').join("");
- const body='<div class="notice info"><strong>Distribuciones editables</strong>Se puede imputar por porcentajes, importes o cantidades. Los destinos se seleccionan del catálogo de sectores disponible en esta demo; no se genera un asiento ni un movimiento físico de stock.</div><div class="card">'+table(["Imputación","Modalidad","Base","Distribución","Estado","Acción"],rows)+'</div>';
- pageShell("Imputaciones","Distribución de importes y cantidades por sector.",btn("＋ Nueva imputación","new-imputation","primary"),body);
+ const rules=(data.distributionRules||[]).map(r=>'<tr><td class="main-text">'+esc(r.name)+'</td><td>'+esc(r.mode)+'</td><td>'+r.rows.map(x=>esc(x.sector)+" "+x.value).join("<br>")+'</td><td><button class="link-btn" data-action="use-rule" data-id="'+esc(r.id)+'">Usar</button> <button class="link-btn" data-action="delete-rule" data-id="'+esc(r.id)+'">Eliminar</button></td></tr>').join("");
+ const centers=(data.costCenters||[]).map(c=>'<tr><td>'+esc(c.sector)+'</td><td>'+esc(c.name)+'</td><td><button class="link-btn" data-action="delete-center" data-id="'+esc(c.id)+'">Deshabilitar</button></td></tr>').join("");
+ const body='<div class="notice info"><strong>Distribuciones editables y reutilizables</strong>Se puede imputar por porcentajes, importes o cantidades. Los destinos y centros se administran desde esta pantalla. Los datos permanecen locales en esta demo.</div><div class="card"><div class="card-head"><div><h2>Criterios guardados</h2><p>Plantillas reutilizables para distribuciones habituales.</p></div><button class="btn small" data-action="save-current-rule">Guardar criterio desde imputación</button></div>'+table(["Criterio","Modalidad","Distribución","Acciones"],rules||empty("Todavía no hay criterios","Guardá una distribución para reutilizarla."))+'</div><div class="card"><div class="card-head"><div><h2>Centros de costos</h2><p>Catálogo inicial de ejemplo, editable por Contabilidad.</p></div><button class="btn small" data-action="new-center">＋ Agregar centro</button></div>'+table(["Sector","Centro de costos","Acción"],centers||empty("Sin centros configurados","Agregá centros según la estructura real."))+'</div><div class="card">'+table(["Imputación","Modalidad","Base","Distribución","Estado","Acción"],rows)+'</div>';
+ pageShell("Imputaciones","Distribución de importes y cantidades por sector y centro de costos.",btn("＋ Nueva imputación","new-imputation","primary"),body);
 }
 function renderCosts(){
  const body='<div class="notice info"><strong>Datos de demostración</strong>Compras y consumos se muestran por separado. Los consumos reales deberán provenir de movimientos confirmados por los módulos sectoriales y el servicio común de stock.</div><div class="grid stats">'+stat("Compras documentadas",money(4200000),"Ejemplo de período")+stat("Consumos imputados",money(2760000),"Ejemplo de período")+stat("Artículos compartidos","3","Entre dos o más sectores")+stat("Variación de precios","+8,4%","Ejemplo contra período anterior")+'</div><div class="two-col"><section class="card"><div class="card-head"><div><h2>Distribución de consumo</h2><p>Participación por sector · datos ficticios</p></div></div><div class="bar-row"><span>Empaque</span><div class="bar"><span style="width:62%"></span></div><strong>62%</strong></div><div class="bar-row"><span>Frigorífico</span><div class="bar blue"><span style="width:28%"></span></div><strong>28%</strong></div><div class="bar-row"><span>Maestranza</span><div class="bar amber"><span style="width:10%"></span></div><strong>10%</strong></div></section><section class="card"><div class="card-head"><div><h2>Precio de compra</h2><p>Historial ilustrativo de un artículo</p></div></div><div class="bar-row"><span>Septiembre</span><div class="bar blue"><span style="width:64%"></span></div><strong>$1.080</strong></div><div class="bar-row"><span>Octubre</span><div class="bar blue"><span style="width:73%"></span></div><strong>$1.220</strong></div><div class="bar-row"><span>Noviembre</span><div class="bar"><span style="width:82%"></span></div><strong>$1.350</strong></div></section></div><div class="card"><div class="card-head"><div><h2>Lectura correcta de costos</h2><p>Separación de conceptos para evitar conclusiones erróneas</p></div></div>'+table(["Dato","Qué representa","Fuente futura"],[['Compra','Cantidad e importe documentados','Comprobantes / Contabilidad'],['Recepción','Cantidad efectivamente recibida','Módulo sectorial'],['Stock','Existencia registrada','Servicio común de stock'],['Consumo','Cantidad efectivamente utilizada','Módulo sectorial'],['Costo imputado','Destino contable del importe','Contabilidad / imputaciones']])+'</div>';
@@ -264,7 +275,7 @@ function newSupplier(){
 function newService(){
  const categoryOptions=(data.categories||["Servicios","Mantenimiento","Insumos","Combustibles","Honorarios","Seguros","Impuestos","Gastos bancarios","Otros"]).map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
  const sectorOptions=[...new Set([...sectors,"Gastos Generales / Corporativos"])].map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
- const centerOptions=(data.costCenters||[]).map(x=>'<option value="'+esc(x.name)+'">'+esc(x.sector+" / "+x.name)+'</option>').join("");
+ const centerOptions=(data.costCenters||[]).map(x=>'<option value="'+esc(x.sector+" / "+x.name)+'">'+esc(x.sector+" / "+x.name)+'</option>').join("");
  const lineFields=Array.from({length:5},(_,i)=>'<div class="card" style="padding:12px;margin:8px 0"><strong>Concepto '+(i+1)+'</strong><div class="form-grid" style="margin-top:8px"><div class="field"><label>Categoría</label><select name="line_category_'+i+'"><option value="">— Sin utilizar —</option>'+categoryOptions+'</select></div><div class="field"><label>Sector</label><select name="line_sector_'+i+'"><option value="">— Sin asignar —</option>'+sectorOptions+'</select></div><div class="field"><label>Centro de costos (opcional)</label><select name="line_center_'+i+'"><option value="">Sin centro específico</option>'+centerOptions+'</select></div>'+field("Importe del concepto","line_amount_"+i,"0,00","","number")+'</div></div>').join("");
  const docOptions=(data.docs||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.id+" · "+x.type+" "+x.number+" · "+x.supplier)+'</option>').join("");
  modal("Registrar servicio o gasto",'<div class="notice info">Cargá el documento una sola vez y distribuí sus conceptos. Los renglones sin importe se ignoran; el total imputado debe coincidir con el total del gasto.</div><div class="form-grid">'+field("Concepto general","name","Ej. Servicio de mantenimiento")+field("Proveedor","provider","Razón social")+field("Fecha","date","","2026-11-27","date")+field("Importe total","amount","0,00","","number")+'<div class="field full"><label>Comprobante relacionado (opcional)</label><select name="documentId"><option value="">Sin vincular</option>'+docOptions+'</select></div></div><div class="card" style="padding:12px;margin-top:12px"><strong>Distribución por concepto</strong><p class="hint">Asigná categoría, sector y, si corresponde, centro de costos. Podés dejar filas vacías.</p>'+lineFields+'</div><div class="field"><label>Estado</label><select name="status"><option>Pendiente de imputación</option><option>Revisado</option></select></div>',"Validar y guardar","save-service");
@@ -272,7 +283,7 @@ function newService(){
 function newImputation(operation,imputationId){
  const existing=imputationId?data.imputations.find(x=>x.id===imputationId):null;
  const op=(existing&&existing.operation)||operation||"OP-0042";
- const destinations=[...new Set([...sectors,"Gastos Generales / Corporativos"])];
+ const destinations=[...new Set([...sectors,"Empaque convencional","Empaque orgánico","Gastos Generales / Corporativos"])];
  const current=(existing&&existing.rows)||[{sector:"Empaque",value:62},{sector:"Frigorífico",value:38}];
  const baseTotal=existing?Number(existing.total||0):1000000;
  const mode=existing?(existing.mode==="Porcentajes"?"Por porcentajes":existing.mode==="Cantidades"?"Por cantidades":"Por importes"):"Por porcentajes";
@@ -336,6 +347,14 @@ function handleSubmit(form){
   if(linkedDoc){linkedDoc.expenseId="SG-"+String(data.services.length).padStart(3,"0");}
   save();closeModal();render();toast("Servicio/gasto guardado con distribución validada.");return;
  }
+ if(action==="save-center"){
+  const name=String(v.name||"").trim(),sector=String(v.sector||"").trim();
+  if(!name||!sector){toast("Completá sector y nombre del centro.");return}
+  data.costCenters=data.costCenters||[];
+  if(data.costCenters.some(x=>x.active!==false&&x.sector===sector&&x.name.toLowerCase()===name.toLowerCase())){toast("Ese centro ya existe para el sector.");return}
+  data.costCenters.push({id:"CC-"+String(data.costCenters.length+1).padStart(3,"0"),sector,name,active:true});
+  save();closeModal();render();toast("Centro de costos agregado a la demo.");return;
+ }
  if(action==="save-imputation"){
   const mode=v.mode,total=Number(v.total||0),qty=Number(v.quantity||0);
   const target=mode==="Por porcentajes"?100:mode==="Por importes"?total:qty;
@@ -390,6 +409,11 @@ document.addEventListener("click",function(e){
  if(act==="new-service")newService();
  if(act==="new-imputation")newImputation(a.dataset.operation);
  if(act==="edit-imputation"){const im=data.imputations.find(x=>x.id===a.dataset.id);if(im)newImputation(im.operation,im.id)}
+ if(act==="save-current-rule"){const im=data.imputations[data.imputations.length-1];if(!im){toast("Primero creá una imputación.");return}const name=prompt("Nombre para reutilizar este criterio");if(name&&name.trim()){data.distributionRules=data.distributionRules||[];data.distributionRules.push({id:"DR-"+String(data.distributionRules.length+1).padStart(3,"0"),name:name.trim(),mode:im.mode,rows:im.rows.map(x=>({sector:x.sector,value:x.value??x.percent}))});save();render();toast("Criterio guardado.");}}
+ if(act==="use-rule"){const rule=(data.distributionRules||[]).find(x=>x.id===a.dataset.id);if(rule){const rows=rule.rows.map(x=>esc(x.sector)+" "+x.value).join(", ");toast("Criterio disponible: "+rows+". Seleccionalo al crear la imputación en la siguiente revisión.");}}
+ if(act==="delete-rule"){data.distributionRules=(data.distributionRules||[]).filter(x=>x.id!==a.dataset.id);save();render();toast("Criterio eliminado de la demo.");}
+ if(act==="new-center"){modal("Agregar centro de costos",'<div class="form-grid">'+selectField("Sector","sector",[...sectors,"Empaque convencional","Empaque orgánico","Gastos Generales / Corporativos"])+field("Nombre del centro","name","Ej. Sala de máquinas")+'</div>',"Guardar centro","save-center");}
+ if(act==="delete-center"){const c=(data.costCenters||[]).find(x=>x.id===a.dataset.id);if(c){c.active=false;save();render();toast("Centro deshabilitado; se conserva en el historial.");}}
  if(act==="pick-reader-json"){const input=document.getElementById("reader-json");if(input)input.click()}
  if(act==="doc-view")viewReaderDocument(a.dataset.doc);
  if(act==="doc-suggest")suggestions(a.dataset.doc);
