@@ -7,11 +7,16 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: contable-demo-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
   browser-tests:
+    timeout-minutes: 12
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
