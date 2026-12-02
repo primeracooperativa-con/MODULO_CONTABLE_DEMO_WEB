@@ -228,9 +228,9 @@ function renderServices(){
  pageShell("Servicios y Gastos","Registro documental de fletes, reparaciones, mantenimiento, servicios y otros gastos.",btn("＋ Registrar servicio/gasto","new-service","primary"),body);
 }
 function renderImputations(){
- const rows=data.imputations.map(m=>'<tr><td><span class="main-text">'+m.id+'</span><span class="sub-text">'+esc(m.operation)+' · '+esc(m.concept)+'</span></td><td>'+esc(m.mode)+'</td><td>'+money(m.total)+'</td><td>'+m.rows.map(r=>esc(r.sector)+" "+r.percent+"%").join("<br>")+'</td><td>'+tag(m.status)+'</td><td><button class="link-btn" data-action="edit-imputation" data-id="'+m.id+'">Ver / editar</button></td></tr>').join("");
- const body='<div class="notice info"><strong>Tres modalidades disponibles</strong>Porcentajes, importes o cantidades, elegidas según cada operación. La imputación no genera un asiento ni un movimiento físico de stock.</div><div class="card">'+table(["Imputación","Modalidad","Base","Distribución","Estado","Acción"],rows)+'</div>';
- pageShell("Imputaciones","Distribución de importes y cantidades por sector, cuenta y centro de costo.",btn("＋ Nueva imputación","new-imputation","primary"),body);
+ const rows=data.imputations.map(m=>'<tr><td><span class="main-text">'+esc(m.id)+'</span><span class="sub-text">'+esc(m.operation)+' · '+esc(m.concept)+'</span></td><td>'+esc(m.mode)+'</td><td>'+money(m.total)+'</td><td>'+m.rows.map(r=>esc(r.sector)+" "+Number(r.percent||0).toFixed(2).replace(/\\.?0+$/,"")+"%").join("<br>")+'</td><td>'+tag(m.status)+'</td><td><button class="link-btn" data-action="edit-imputation" data-id="'+esc(m.id)+'">Editar</button></td></tr>').join("");
+ const body='<div class="notice info"><strong>Distribuciones editables</strong>Se puede imputar por porcentajes, importes o cantidades. Los destinos se seleccionan del catálogo de sectores disponible en esta demo; no se genera un asiento ni un movimiento físico de stock.</div><div class="card">'+table(["Imputación","Modalidad","Base","Distribución","Estado","Acción"],rows)+'</div>';
+ pageShell("Imputaciones","Distribución de importes y cantidades por sector.",btn("＋ Nueva imputación","new-imputation","primary"),body);
 }
 function renderCosts(){
  const body='<div class="notice info"><strong>Datos de demostración</strong>Compras y consumos se muestran por separado. Los consumos reales deberán provenir de movimientos confirmados por los módulos sectoriales y el servicio común de stock.</div><div class="grid stats">'+stat("Compras documentadas",money(4200000),"Ejemplo de período")+stat("Consumos imputados",money(2760000),"Ejemplo de período")+stat("Artículos compartidos","3","Entre dos o más sectores")+stat("Variación de precios","+8,4%","Ejemplo contra período anterior")+'</div><div class="two-col"><section class="card"><div class="card-head"><div><h2>Distribución de consumo</h2><p>Participación por sector · datos ficticios</p></div></div><div class="bar-row"><span>Empaque</span><div class="bar"><span style="width:62%"></span></div><strong>62%</strong></div><div class="bar-row"><span>Frigorífico</span><div class="bar blue"><span style="width:28%"></span></div><strong>28%</strong></div><div class="bar-row"><span>Maestranza</span><div class="bar amber"><span style="width:10%"></span></div><strong>10%</strong></div></section><section class="card"><div class="card-head"><div><h2>Precio de compra</h2><p>Historial ilustrativo de un artículo</p></div></div><div class="bar-row"><span>Septiembre</span><div class="bar blue"><span style="width:64%"></span></div><strong>$1.080</strong></div><div class="bar-row"><span>Octubre</span><div class="bar blue"><span style="width:73%"></span></div><strong>$1.220</strong></div><div class="bar-row"><span>Noviembre</span><div class="bar"><span style="width:82%"></span></div><strong>$1.350</strong></div></section></div><div class="card"><div class="card-head"><div><h2>Lectura correcta de costos</h2><p>Separación de conceptos para evitar conclusiones erróneas</p></div></div>'+table(["Dato","Qué representa","Fuente futura"],[['Compra','Cantidad e importe documentados','Comprobantes / Contabilidad'],['Recepción','Cantidad efectivamente recibida','Módulo sectorial'],['Stock','Existencia registrada','Servicio común de stock'],['Consumo','Cantidad efectivamente utilizada','Módulo sectorial'],['Costo imputado','Destino contable del importe','Contabilidad / imputaciones']])+'</div>';
@@ -261,11 +261,21 @@ function newSupplier(){
 function newService(){
  modal("Registrar servicio o gasto",'<div class="notice info">Los servicios y gastos no generan stock. El registro se vincula con su comprobante y su imputación.</div><div class="form-grid">'+field("Concepto","name","Ej. Flete de mercadería")+field("Proveedor","provider","Razón social")+field("Fecha","date","","2026-11-27","date")+field("Importe","amount","0,00")+selectField("Sector / destino inicial","sector",sectors)+selectField("Estado","status",["Pendiente de imputación","Revisado"])+'</div>',"Guardar registro","save-service");
 }
-function newImputation(operation){
- const op=operation||"OP-0042";
- const body='<div class="notice info">Elegí el criterio para esta operación. Los datos se guardan localmente en la demo.</div><div class="form-grid">'+selectField("Operación","operation",data.purchases.map(x=>x.id+" · "+x.supplier))+selectField("Modalidad","mode",["Por porcentajes","Por importes","Por cantidades"])+field("Importe base (ARS)","total","1000000","1000000","number")+field("Cantidad base (si corresponde)","quantity","100","100","number")+'</div><div class="hint">Distribución de ejemplo: Empaque, Frigorífico y Administración. Completá los valores según la modalidad seleccionada.</div><div class="form-grid" style="margin-top:12px">'+field("Empaque","v1","62","62","number")+field("Frigorífico","v2","38","38","number")+field("Administración","v3","0","0","number")+'</div><p class="hint">Porcentajes: total 100. Importes: suma igual al importe base. Cantidades: suma igual a la cantidad base. Las cuentas y centros de costo oficiales todavía no están configurados en esta demo.</p>';
- modal("Nueva imputación",body,"Validar y guardar","save-imputation");
- const sel=document.querySelector('[name="operation"]');if(sel){const idx=data.purchases.findIndex(x=>x.id===op);if(idx>=0)sel.selectedIndex=idx}
+function newImputation(operation,imputationId){
+ const existing=imputationId?data.imputations.find(x=>x.id===imputationId):null;
+ const op=(existing&&existing.operation)||operation||"OP-0042";
+ const destinations=[...new Set([...sectors,"Gastos Generales / Corporativos"])];
+ const current=(existing&&existing.rows)||[{sector:"Empaque",value:62},{sector:"Frigorífico",value:38}];
+ const baseTotal=existing?Number(existing.total||0):1000000;
+ const mode=existing?(existing.mode==="Porcentajes"?"Por porcentajes":existing.mode==="Cantidades"?"Por cantidades":"Por importes"):"Por porcentajes";
+ const rows=Array.from({length:6},(_,i)=>{
+  const r=current[i]||{sector:"",value:""};
+  return '<div class="form-grid" style="margin-top:8px">'+selectField("Destino "+(i+1),"destination_"+i,["",...destinations]).replace('<option value="">','<option value="" selected>— Sin asignar —</option>').replace('value="'+esc(r.sector)+'"','value="'+esc(r.sector)+'" selected')+field("Valor "+(i+1),"value_"+i,"0",r.value==null?"":String(r.value),"number")+'</div>';
+ }).join("");
+ const body='<div class="notice info"><strong>Distribución por destino</strong>Elegí los destinos necesarios. Las filas vacías se ignoran. La suma debe coincidir con la base según la modalidad elegida.</div><div class="form-grid">'+selectField("Operación","operation",data.purchases.map(x=>x.id+" · "+x.supplier))+selectField("Modalidad","mode",["Por porcentajes","Por importes","Por cantidades"])+field("Importe base (ARS)","total","1000000",String(baseTotal),"number")+field("Cantidad base (si corresponde)","quantity","100",existing&&existing.quantity?String(existing.quantity):"100","number")+'</div><div class="hint" style="margin-top:12px">Podés distribuir entre cualquier sector disponible y conservar Gastos Generales / Corporativos como destino propio.</div>'+rows+'<div class="hint">Porcentajes: suma 100. Importes: suma igual al importe base. Cantidades: suma igual a la cantidad base. La edición conserva el identificador de la imputación.</div><input type="hidden" name="imputation_id" value="'+(existing?esc(existing.id):"")+'">';
+ modal(existing?"Editar imputación "+existing.id:"Nueva imputación",body,existing?"Guardar cambios":"Validar y guardar","save-imputation");
+ const opSel=document.querySelector('[name="operation"]');if(opSel){const idx=data.purchases.findIndex(x=>x.id===op);if(idx>=0)opSel.selectedIndex=idx}
+ const modeSel=document.querySelector('[name="mode"]');if(modeSel)modeSel.value=mode;
 }
 function supplierDetail(id){
  const s=data.suppliers.find(x=>x.id===id);if(!s)return;
@@ -306,12 +316,32 @@ function handleSubmit(form){
   save();closeModal();render();toast("Servicio/gasto agregado en la demo.");return;
  }
  if(action==="save-imputation"){
-  const mode=v.mode,total=Number(v.total||0),qty=Number(v.quantity||0),vals=[Number(v.v1||0),Number(v.v2||0),Number(v.v3||0)],names=["Empaque","Frigorífico","Administración"];
-  const sum=vals.reduce((a,b)=>a+b,0),target=mode==="Por porcentajes"?100:mode==="Por importes"?total:qty;
+  const mode=v.mode,total=Number(v.total||0),qty=Number(v.quantity||0);
+  const target=mode==="Por porcentajes"?100:mode==="Por importes"?total:qty;
+  const rows=[];
+  for(let i=0;i<6;i++){
+   const destination=String(v["destination_"+i]||"").trim(),value=Number(v["value_"+i]||0);
+   if(!destination||!value)continue;
+   if(value<0){toast("No se admiten valores negativos en una distribución.");return}
+   if(rows.some(x=>x.sector===destination)){toast("El destino "+destination+" está repetido. Agrupá sus importes en una sola fila.");return}
+   const percent=mode==="Por porcentajes"?value:mode==="Por importes"?(total?value/total*100:0):(qty?value/qty*100:0);
+   const amount=mode==="Por importes"?value:total*(mode==="Por porcentajes"?value/100:(qty?value/qty:0));
+   rows.push({sector:destination,value:value,percent:percent,amount:amount});
+  }
+  const sum=rows.reduce((a,b)=>a+b.value,0);
+  if(!rows.length){toast("Agregá al menos un destino y un valor.");return}
+  if(target<=0){toast("La base de distribución debe ser mayor que cero.");return}
   if(Math.abs(sum-target)>.01){toast("La distribución suma "+sum+" y debe coincidir con "+target+" para la modalidad elegida.");return}
-  const rows=vals.map((n,i)=>({sector:names[i],value:n,percent:mode==="Por porcentajes"?n:mode==="Por importes"?(total?n/total*100:0):(qty?n/qty*100:0),amount:mode==="Por importes"?n:total*(mode==="Por porcentajes"?n/100:(qty?n/qty:0))})).filter(x=>x.value>0);
-  data.imputations.push({id:"IM-"+String(data.imputations.length+1).padStart(3,"0"),operation:v.operation.split(" · ")[0],concept:"Distribución de demo",mode:mode,total:total,rows:rows,status:"Pendiente de revisión"});
-  save();closeModal();render();toast("Imputación guardada como pendiente de revisión.");return;
+  const operation=String(v.operation||"").split(" · ")[0],existing=v.imputation_id?data.imputations.find(x=>x.id===v.imputation_id):null;
+  if(existing){
+   existing.operation=operation;existing.mode=mode==="Por porcentajes"?"Porcentajes":mode==="Por cantidades"?"Cantidades":"Importes";
+   existing.total=total;existing.quantity=qty;existing.rows=rows;existing.status="Pendiente de revisión";
+   existing.history=existing.history||[];existing.history.unshift(new Date().toISOString()+" · Distribución modificada en demo");
+  }else{
+   data.imputations.push({id:"IM-"+String(data.imputations.length+1).padStart(3,"0"),operation:operation,concept:"Distribución de demo",mode:mode==="Por porcentajes"?"Porcentajes":mode==="Por cantidades"?"Cantidades":"Importes",total:total,quantity:qty,rows:rows,status:"Pendiente de revisión",history:[new Date().toISOString()+" · Distribución creada en demo"]});
+  }
+  const purchase=data.purchases.find(x=>x.id===operation);if(purchase)purchase.imputation="Pendiente";
+  save();closeModal();render();toast(existing?"Imputación actualizada y enviada a revisión.":"Imputación guardada como pendiente de revisión.");return;
  }
 }
 function closeModal(){document.getElementById("modal-root").innerHTML=""}
@@ -338,7 +368,7 @@ document.addEventListener("click",function(e){
  if(act==="new-supplier")newSupplier();
  if(act==="new-service")newService();
  if(act==="new-imputation")newImputation(a.dataset.operation);
- if(act==="edit-imputation"){const im=data.imputations.find(x=>x.id===a.dataset.id);if(im)toast("La imputación "+im.id+" está disponible para consulta; edición detallada pendiente en esta demo.")}
+ if(act==="edit-imputation"){const im=data.imputations.find(x=>x.id===a.dataset.id);if(im)newImputation(im.operation,im.id)}
  if(act==="pick-reader-json"){const input=document.getElementById("reader-json");if(input)input.click()}
  if(act==="doc-view")viewReaderDocument(a.dataset.doc);
  if(act==="doc-suggest")suggestions(a.dataset.doc);
