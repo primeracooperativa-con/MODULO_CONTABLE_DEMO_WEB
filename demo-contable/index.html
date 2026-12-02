@@ -275,7 +275,7 @@ function newSupplier(){
 }
 function newService(serviceId){
  const existing=serviceId?(data.services||[]).find(x=>x.id===serviceId):null;
- const categoryOptions=(data.categories||["Servicios","Mantenimiento","Insumos","Combustibles","Honorarios","Seguros","Impuestos","Gastos bancarios","Otros"]).map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
+ const categoryOptions=(data.categories||[]).filter(x=>typeof x==="string"||x.active!==false).map(x=>typeof x==="string"?x:x.name).map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
  const sectorOptions=[...new Set([...sectors,"Empaque convencional","Empaque orgánico","Gastos Generales / Corporativos"])].map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
  const centerOptions=(data.costCenters||[]).filter(x=>x.active!==false).map(x=>'<option value="'+esc(x.sector+" / "+x.name)+'">'+esc(x.sector+" / "+x.name)+'</option>').join("");
  const current=(existing&&existing.lines)||[];
