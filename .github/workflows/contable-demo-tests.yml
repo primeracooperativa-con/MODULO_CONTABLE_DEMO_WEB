@@ -1,8 +1,6 @@
 name: Demo Contable - pruebas funcionales
 
 on:
-  push:
-    branches: [cierre-v1/auditoria-y-especificacion]
   pull_request:
     branches: [main]
   workflow_dispatch:
