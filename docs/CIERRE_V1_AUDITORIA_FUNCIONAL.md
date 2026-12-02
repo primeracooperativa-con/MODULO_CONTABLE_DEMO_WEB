@@ -331,3 +331,10 @@ Se agregaron además a la demo:
 Último archivo verificado: `demo-contable/index.html`, blob `d80964739640eae8b293b66d9ebbfe77b4cae802`. El bloque JavaScript volvió a superar la comprobación sintáctica (1 bloque, sin error de parseo).
 
 La verificación sigue siendo sintáctica. No se afirma prueba de interacción de navegador, persistencia multiusuario ni integración productiva.
+
+
+## 18. Compatibilidad de datos locales de versiones anteriores de la demo
+
+Se agregó una migración defensiva al cargar datos de demostración: si el navegador conserva un conjunto V1 anterior sin los nuevos catálogos `categories`, `costCenters` o `distributionRules`, se incorporan los valores semilla faltantes sin reemplazar los registros existentes de servicios, imputaciones, documentos, compras, proveedores o artículos.
+
+El cambio también superó nuevamente el análisis sintáctico del bloque JavaScript. La conservación real de los datos debe verificarse en Chrome con una copia de datos locales previa; no se afirma haber ejecutado esa prueba de navegador.
