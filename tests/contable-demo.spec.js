@@ -82,6 +82,9 @@ test('servicios y gastos: edita conservando el registro', async ({ page }) => {
   await page.locator('[data-action="edit-service"][data-id="SG-001"]').click();
   await expect(page.locator('[name="service_id"]')).toHaveValue('SG-001');
   await page.locator('[name="name"]').fill('Mantenimiento preventivo editado');
+  await page.locator('[name="line_category_0"]').selectOption({ label: 'Mantenimiento' });
+  await page.locator('[name="line_sector_0"]').selectOption({ label: 'Frigorífico' });
+  await page.locator('[name="line_amount_0"]').fill('420000');
   await page.locator('#modal-form button[type="submit"]').click();
   await expect(page.locator('#content')).toContainText('Mantenimiento preventivo editado');
 });
