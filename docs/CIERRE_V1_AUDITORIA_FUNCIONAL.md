@@ -287,3 +287,35 @@ Se completaron mejoras sustanciales en la demo para imputaciones y servicios/gas
 - sustitución de informes ilustrativos por consultas reales.
 
 No se fusionó la rama ni se modificó `main`.
+
+
+## 14. Contraste con el repositorio fuente privado MODULO_CONTABLE
+
+Se localizó y revisó también `primeracooperativa-con/MODULO_CONTABLE`, que contiene la fuente privada V0.2 y la documentación técnica del lector.
+
+Hallazgos confirmados en sus fuentes:
+- El README declara expresamente que la versión actual es un prototipo experimental, no productivo.
+- La arquitectura documentada es HTML/CSS/JavaScript estático ejecutado en navegador.
+- La documentación indica que no existe backend, autenticación ni conexión al Maestro Central, Stock o servicio de compras.
+- El flujo del lector exporta JSON/CSV localmente; no crea asientos ni movimientos de stock.
+- La evaluación registrada del parser informa 257/257 cotejos en campos evaluados sobre 10 comprobantes ficticios; el propio informe aclara que no fue una prueba de extremo a extremo en navegador.
+- La integración V16.1/V0.2 mantiene el lector aislado, exige revisión humana y deja la importación como “Por revisar”.
+- Las reglas de seguridad prohíben usar documentos reales hasta revisar dependencias externas, privacidad, CSP y alojamiento.
+
+Se compararon los archivos `VERSION_ACTUAL/DEMO_CONTABLE_V0.2/index.html` del repositorio privado y `demo-contable/index.html` de la demo web pública. **No son idénticos** (62.597 y 63.372 caracteres respectivamente, con SHAs distintos). Por eso no se debe reemplazar una fuente por la otra ni sincronizarlas automáticamente. La rama de cierre continúa tomando como base el repositorio solicitado `MODULO_CONTABLE_DEMO_WEB`.
+
+No se encontró en el árbol inspeccionado de `MODULO_CONTABLE` una API o backend del módulo: su contenido visible corresponde a prototipo web, lector, documentos de prueba y documentación. La integración con el ERP requiere el repositorio/contrato del servicio central correspondiente, que no está contenido en esos dos repositorios inspeccionados.
+
+## 15. Verificación técnica realizada sobre la rama de cierre
+
+Se obtuvo el HTML actualizado de `cierre-v1/auditoria-y-especificacion` y se extrajo el bloque JavaScript para análisis sintáctico en un entorno JavaScript V8.
+
+**Resultado:** un bloque de script, sintaxis válida; no se detectaron errores de parseo.
+
+Esta comprobación no simula DOM ni reemplaza las pruebas funcionales en Chrome. En particular, todavía deben verificarse visualmente los formularios dinámicos, las selecciones de sectores/centros, el alta/edición de servicios, la reutilización de criterios y la persistencia al recargar.
+
+## 16. Dictamen actualizado
+
+La rama contiene mejoras de demo y documentación, y el JavaScript supera una comprobación sintáctica. Sin embargo, **no es una entrega productiva ni una integración ERP lista**. El impedimento técnico no puede resolverse inventando endpoints o escribiendo un backend nuevo sin conocer la API institucional y sus permisos.
+
+La entrega honesta posible con las fuentes actuales es una demo funcional de validación local más una especificación de integración y pruebas. Para pasar de allí a producción se requiere el contrato o repositorio del backend/ERP, y ejecutar las pruebas de navegador y de seguridad sobre el entorno autorizado.
