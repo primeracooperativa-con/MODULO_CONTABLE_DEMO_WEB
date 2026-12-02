@@ -48,6 +48,15 @@
 const KEY="pc_modulo_contable_demo_v01";
 const sectors=["Empaque","Frigorífico","Maestranza","Administración","Taller Externo","Materiales"];
 const seed={
+ categories:["Servicios","Mantenimiento","Insumos","Combustibles","Honorarios","Seguros","Impuestos","Gastos bancarios","Otros"],
+ costCenters:[
+  {id:"CC-001",sector:"Frigorífico",name:"Cámaras"},
+  {id:"CC-002",sector:"Frigorífico",name:"Túneles de preenfriado"},
+  {id:"CC-003",sector:"Frigorífico",name:"Sala de máquinas"},
+  {id:"CC-004",sector:"Empaque convencional",name:"Línea convencional"},
+  {id:"CC-005",sector:"Empaque orgánico",name:"Línea orgánica"}
+ ],
+ distributionRules:[],
  suppliers:[
   {id:"PR-001",name:"Agroinsumos La Chacra de Prueba S.R.L.",trade:"La Chacra",tax:"30-71666777-2",status:"Identificado",city:"Cipolletti",docs:8},
   {id:"PR-002",name:"Ferretería El Tornillo Feliz S.A.",trade:"El Tornillo Feliz",tax:"30-70955128-1",status:"Identificado",city:"Cipolletti",docs:5},
@@ -89,7 +98,7 @@ const seed={
 let data=load();
 let page="inicio",detailId=null,detailTab="Resumen";
 function clone(x){return JSON.parse(JSON.stringify(x))}
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||"null");return x&&x.version===1?x.data:clone(seed)}catch(e){return clone(seed)}}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||"null");if(!x||x.version!==1)return clone(seed);const loaded=x.data||{},defaults=clone(seed);["categories","costCenters","distributionRules"].forEach(k=>{if(!Array.isArray(loaded[k]))loaded[k]=defaults[k]});["services","imputations","docs","purchases","suppliers","articles","receptionRules"].forEach(k=>{if(!Array.isArray(loaded[k]))loaded[k]=defaults[k]});return loaded}catch(e){return clone(seed)}}
 function save(){localStorage.setItem(KEY,JSON.stringify({version:1,data:data}))}
 function money(n){if(n===null||n===undefined||n==="")return "—";return new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:2}).format(Number(n))}
 function date(s){if(!s)return "—";const a=s.split("-");return a.length===3?a[2]+"/"+a[1]+"/"+a[0]:s}
@@ -201,9 +210,22 @@ function viewReaderDocument(id){
 }
 function renderDocs(){
  const rows=data.docs.map(d=>'<tr><td><span class="main-text">'+esc(d.type)+'</span><span class="sub-text">'+esc(d.number)+(d.source?' · '+esc(d.items)+' renglón(es) · '+esc(d.source):'')+'</span></td><td>'+esc(d.supplier)+'</td><td>'+date(d.date)+'</td><td>'+(d.total===null?"—":money(d.total))+'</td><td>'+esc(d.sector)+'</td><td>'+tag(d.status)+'</td><td>'+(d.readerData?'<button class="link-btn" data-action="doc-view" data-doc="'+d.id+'">Ver lectura</button> ':'')+'<button class="link-btn" data-action="doc-suggest" data-doc="'+d.id+'">Vínculos</button></td></tr>').join("");
- const body='<div class="notice info"><strong>Lector V16.1 integrado en Comprobantes</strong>Cargá el PDF o la imagen en el lector, revisá los campos y artículos y presioná «Exportar JSON». Después importá ese JSON aquí para incorporar la lectura a la bandeja. La importación no valida contablemente ni registra stock. Si cambia la fecha, el importe o la moneda de un comprobante ya validado o vinculado, vuelve a «Por revisar» sin perder su vínculo con la operación.</div><div class="card"><div class="card-head"><div><h2>Lector de comprobantes V16.1</h2><p>Se utiliza el lector existente, sin modificar su código ni sus reglas.</p></div><a class="btn small" href="../index.html" target="_blank" rel="noopener">Abrir en otra pestaña ↗</a></div><iframe title="Lector de comprobantes V16.1" src="../index.html" style="display:block;width:100%;height:1320px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe></div><div class="card"><div class="card-head"><div><h2>Incorporar lectura a la bandeja</h2><p>Seleccioná el archivo JSON que descargaste desde el lector.</p></div></div><div class="notice warn"><strong>Importante</strong>Se incorpora la información interpretada y corregida, no el PDF o la foto original. Conservá el comprobante original en el archivo documental institucional.</div><input id="reader-json" type="file" accept=".json,application/json" style="display:none"><div class="actions"><button class="btn primary" data-action="pick-reader-json">＋ Importar lectura JSON</button></div></div><div class="toolbar"><div class="search"><input id="doc-search" placeholder="Buscar proveedor, número o tipo..."></div><select id="doc-status"><option value="">Todos los estados</option><option>Por revisar</option><option>Validado</option><option>Vinculado</option></select></div><div class="card">'+table(["Comprobante","Proveedor","Fecha","Total","Sector","Estado","Relaciones"],rows)+'</div>';
+ const body='<div class="notice info"><strong>Lector V16.1 integrado en Comprobantes</strong>Cargá el PDF o la imagen en el lector, revisá los campos y artículos y presioná «Exportar JSON». Después importá ese JSON aquí para incorporar la lectura a la bandeja. La importación no valida contablemente ni registra stock. Si cambia la fecha, el importe o la moneda de un comprobante ya validado o vinculado, vuelve a «Por revisar» sin perder su vínculo con la operación.</div><div class="card"><div class="card-head"><div><h2>Lector de comprobantes V16.1</h2><p>Se utiliza el lector existente, sin modificar su código ni sus reglas.</p></div><a class="btn small" href="../index.html" target="_blank" rel="noopener">Abrir en otra pestaña ↗</a></div><div class="notice info"><strong>¿Estás usando un celular?</strong>Podés abrir la cámara trasera para fotografiar una factura o ticket. La imagen se envía al lector V16.1 que ya está integrado, para revisar y corregir antes de exportar la lectura.</div><input id="camera-capture" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" style="display:none"><div class="actions" style="margin:0 0 12px"><button class="btn primary" type="button" data-action="open-camera">◎ Fotografiar con la cámara</button><span id="camera-status" class="hint">En computadora, usá «Elegir comprobante» dentro del lector.</span></div><iframe id="reader-frame" title="Lector de comprobantes V16.1" src="../index.html" style="display:block;width:100%;height:1320px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe></div><div class="card"><div class="card-head"><div><h2>Incorporar lectura a la bandeja</h2><p>Seleccioná el archivo JSON que descargaste desde el lector.</p></div></div><div class="notice warn"><strong>Importante</strong>Se incorpora la información interpretada y corregida, no el PDF o la foto original. Conservá el comprobante original en el archivo documental institucional.</div><input id="reader-json" type="file" accept=".json,application/json" style="display:none"><div class="actions"><button class="btn primary" data-action="pick-reader-json">＋ Importar lectura JSON</button></div></div><div class="toolbar"><div class="search"><input id="doc-search" placeholder="Buscar proveedor, número o tipo..."></div><select id="doc-status"><option value="">Todos los estados</option><option>Por revisar</option><option>Validado</option><option>Vinculado</option></select></div><div class="card">'+table(["Comprobante","Proveedor","Fecha","Total","Sector","Estado","Relaciones"],rows)+'</div>';
  pageShell("Comprobantes","Carga con el lector existente, incorporación de lecturas y seguimiento documental.",btn("＋ Registrar comprobante","new-doc","primary"),body);
- const q=document.getElementById("doc-search"),f=document.getElementById("doc-status"),jsonInput=document.getElementById("reader-json");
+ const q=document.getElementById("doc-search"),f=document.getElementById("doc-status"),jsonInput=document.getElementById("reader-json"),cameraInput=document.getElementById("camera-capture"),cameraStatus=document.getElementById("camera-status");
+ cameraInput.addEventListener("change",e=>{
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  if(!/^image\/(jpeg|png|webp)$/i.test(file.type)){toast("La cámara debe entregar una imagen JPG, PNG o WEBP compatible con el lector.");cameraInput.value="";return;}
+  try{
+   const frame=document.getElementById("reader-frame"),reader=frame&&frame.contentWindow;
+   const target=reader&&reader.document.getElementById("file");
+   if(!target)throw new Error("El lector todavía no está listo. Esperá a que termine de cargar y volvé a intentarlo.");
+   const transfer=new DataTransfer();transfer.items.add(file);target.files=transfer.files;target.dispatchEvent(new Event("change",{bubbles:true}));
+   cameraStatus.textContent="Foto enviada al lector: "+file.name+". Ahora presioná «Leer automáticamente» dentro del lector.";
+   toast("Fotografía cargada en el lector V16.1. Revisá la imagen y leé el comprobante.");
+  }catch(err){toast(err.message||"No se pudo enviar la fotografía al lector.");}
+  cameraInput.value="";
+ });
  function filter(){document.querySelectorAll("#content .table-wrap tbody tr").forEach((tr,i)=>{const d=data.docs[i];if(!d)return;tr.style.display=(!q.value||(d.supplier+" "+d.number+" "+d.type).toLowerCase().includes(q.value.toLowerCase()))&&(!f.value||d.status===f.value)?"":"none"})}
  q.addEventListener("input",filter);f.addEventListener("change",filter);
  jsonInput.addEventListener("change",e=>{const file=e.target.files&&e.target.files[0];if(file)importReaderJSON(file);e.target.value=""});
@@ -223,14 +245,20 @@ function renderSuppliers(){
  const q=document.getElementById("supplier-search");q.addEventListener("input",()=>document.querySelectorAll("#content tbody tr").forEach((tr,i)=>{const s=data.suppliers[i];tr.style.display=(s.name+" "+s.tax+" "+s.trade).toLowerCase().includes(q.value.toLowerCase())?"":"none"}));
 }
 function renderServices(){
- const rows=data.services.map(s=>'<tr><td><span class="main-text">'+esc(s.name)+'</span><span class="sub-text">'+s.id+'</span></td><td>'+esc(s.provider)+'</td><td>'+date(s.date)+'</td><td>'+esc(s.sector)+'</td><td>'+money(s.amount)+'</td><td>'+tag(s.status)+'</td></tr>').join("");
- const body='<div class="notice info"><strong>Sección independiente de Artículos</strong>Servicios y gastos no generan existencias ni movimientos de stock. Comparten proveedor, comprobantes e imputaciones.</div><div class="card">'+table(["Concepto","Proveedor","Fecha","Sector","Importe","Estado"],rows)+'</div>';
- pageShell("Servicios y Gastos","Registro documental de fletes, reparaciones, mantenimiento, servicios y otros gastos.",btn("＋ Registrar servicio/gasto","new-service","primary"),body);
+ const rows=data.services.map(s=>{
+  const lines=(s.lines||[]).map(x=>esc(x.category)+" · "+esc(x.sector)+(x.costCenter?" / "+esc(x.costCenter):"")+" · "+money(x.amount)).join("<br>");
+  return '<tr><td><span class="main-text">'+esc(s.name)+'</span><span class="sub-text">'+s.id+(s.documentId?" · "+esc(s.documentId):"")+'</span></td><td>'+esc(s.provider)+'</td><td>'+date(s.date)+'</td><td>'+((s.lines||[]).length?lines:esc(s.sector||"Pendiente"))+'</td><td>'+money(s.amount)+'</td><td>'+tag(s.status)+'</td><td><button class="link-btn" data-action="edit-service" data-id="'+esc(s.id)+'">Editar</button></td></tr>';
+ }).join("");
+ const body='<div class="notice info"><strong>Servicios y gastos sin stock</strong>Se registran una sola vez y pueden distribuirse por concepto entre categorías, sectores y centros de costos. Esta demo conserva datos locales ficticios.</div><div class="card">'+table(["Concepto / referencia","Proveedor","Fecha","Imputación por concepto","Total","Estado","Acción"],rows)+'</div>';
+ pageShell("Servicios y Gastos","Registro de gastos y servicios con distribución por concepto, sector y centro de costos.",btn("＋ Registrar servicio/gasto","new-service","primary"),body);
 }
 function renderImputations(){
- const rows=data.imputations.map(m=>'<tr><td><span class="main-text">'+m.id+'</span><span class="sub-text">'+esc(m.operation)+' · '+esc(m.concept)+'</span></td><td>'+esc(m.mode)+'</td><td>'+money(m.total)+'</td><td>'+m.rows.map(r=>esc(r.sector)+" "+r.percent+"%").join("<br>")+'</td><td>'+tag(m.status)+'</td><td><button class="link-btn" data-action="edit-imputation" data-id="'+m.id+'">Ver / editar</button></td></tr>').join("");
- const body='<div class="notice info"><strong>Tres modalidades disponibles</strong>Porcentajes, importes o cantidades, elegidas según cada operación. La imputación no genera un asiento ni un movimiento físico de stock.</div><div class="card">'+table(["Imputación","Modalidad","Base","Distribución","Estado","Acción"],rows)+'</div>';
- pageShell("Imputaciones","Distribución de importes y cantidades por sector, cuenta y centro de costo.",btn("＋ Nueva imputación","new-imputation","primary"),body);
+ const rows=data.imputations.map(m=>'<tr><td><span class="main-text">'+esc(m.id)+'</span><span class="sub-text">'+esc(m.operation)+' · '+esc(m.concept)+'</span></td><td>'+esc(m.mode)+'</td><td>'+money(m.total)+'</td><td>'+m.rows.map(r=>esc(r.sector)+" "+Number(r.percent||0).toFixed(2).replace(/\\.?0+$/,"")+"%").join("<br>")+'</td><td>'+tag(m.status)+'</td><td><button class="link-btn" data-action="edit-imputation" data-id="'+esc(m.id)+'">Editar</button> <button class="link-btn" data-action="save-rule" data-id="'+esc(m.id)+'">Guardar criterio</button></td></tr>').join("");
+ const rules=(data.distributionRules||[]).map(r=>'<tr><td class="main-text">'+esc(r.name)+'</td><td>'+esc(r.mode)+'</td><td>'+r.rows.map(x=>esc(x.sector)+" "+x.value).join("<br>")+'</td><td><button class="link-btn" data-action="use-rule" data-id="'+esc(r.id)+'">Usar</button> <button class="link-btn" data-action="delete-rule" data-id="'+esc(r.id)+'">Eliminar</button></td></tr>').join("");
+ const categories=(data.categories||[]).map(c=>{const name=typeof c==="string"?c:c.name,active=typeof c==="string"?true:c.active!==false;return '<tr><td>'+esc(name)+'</td><td>'+tag(active?"Activa":"Deshabilitada")+'</td><td>'+(active?'<button class="link-btn" data-action="disable-category" data-name="'+esc(name)+'">Deshabilitar</button>':"—")+'</td></tr>'}).join("");
+ const centers=(data.costCenters||[]).map(c=>'<tr><td>'+esc(c.sector)+'</td><td>'+esc(c.name)+'</td><td><button class="link-btn" data-action="delete-center" data-id="'+esc(c.id)+'">Deshabilitar</button></td></tr>').join("");
+ const body='<div class="notice info"><strong>Distribuciones editables y reutilizables</strong>Se puede imputar por porcentajes, importes o cantidades. Los catálogos de esta demo son ejemplos locales; no son los catálogos oficiales de la cooperativa.</div><div class="card"><div class="card-head"><div><h2>Categorías de gastos</h2><p>Clasifican en qué se gasta, independientemente del sector.</p></div><button class="btn small" data-action="new-category">＋ Agregar categoría</button></div>'+table(["Categoría","Estado","Acción"],categories||empty("Sin categorías","Agregá las categorías definidas por Contabilidad."))+'</div><div class="card"><div class="card-head"><div><h2>Criterios guardados</h2><p>Plantillas reutilizables para distribuciones habituales.</p></div><button class="btn small" data-action="save-current-rule">Guardar criterio desde imputación</button></div>'+table(["Criterio","Modalidad","Distribución","Acciones"],rules||empty("Todavía no hay criterios","Guardá una distribución para reutilizarla."))+'</div><div class="card"><div class="card-head"><div><h2>Centros de costos</h2><p>Catálogo inicial de ejemplo, editable por Contabilidad.</p></div><button class="btn small" data-action="new-center">＋ Agregar centro</button></div>'+table(["Sector","Centro de costos","Acción"],centers||empty("Sin centros configurados","Agregá centros según la estructura real."))+'</div><div class="card">'+table(["Imputación","Modalidad","Base","Distribución","Estado","Acción"],rows)+'</div>';
+ pageShell("Imputaciones","Distribución de importes y cantidades por sector y centro de costos.",btn("＋ Nueva imputación","new-imputation","primary"),body);
 }
 function renderCosts(){
  const body='<div class="notice info"><strong>Datos de demostración</strong>Compras y consumos se muestran por separado. Los consumos reales deberán provenir de movimientos confirmados por los módulos sectoriales y el servicio común de stock.</div><div class="grid stats">'+stat("Compras documentadas",money(4200000),"Ejemplo de período")+stat("Consumos imputados",money(2760000),"Ejemplo de período")+stat("Artículos compartidos","3","Entre dos o más sectores")+stat("Variación de precios","+8,4%","Ejemplo contra período anterior")+'</div><div class="two-col"><section class="card"><div class="card-head"><div><h2>Distribución de consumo</h2><p>Participación por sector · datos ficticios</p></div></div><div class="bar-row"><span>Empaque</span><div class="bar"><span style="width:62%"></span></div><strong>62%</strong></div><div class="bar-row"><span>Frigorífico</span><div class="bar blue"><span style="width:28%"></span></div><strong>28%</strong></div><div class="bar-row"><span>Maestranza</span><div class="bar amber"><span style="width:10%"></span></div><strong>10%</strong></div></section><section class="card"><div class="card-head"><div><h2>Precio de compra</h2><p>Historial ilustrativo de un artículo</p></div></div><div class="bar-row"><span>Septiembre</span><div class="bar blue"><span style="width:64%"></span></div><strong>$1.080</strong></div><div class="bar-row"><span>Octubre</span><div class="bar blue"><span style="width:73%"></span></div><strong>$1.220</strong></div><div class="bar-row"><span>Noviembre</span><div class="bar"><span style="width:82%"></span></div><strong>$1.350</strong></div></section></div><div class="card"><div class="card-head"><div><h2>Lectura correcta de costos</h2><p>Separación de conceptos para evitar conclusiones erróneas</p></div></div>'+table(["Dato","Qué representa","Fuente futura"],[['Compra','Cantidad e importe documentados','Comprobantes / Contabilidad'],['Recepción','Cantidad efectivamente recibida','Módulo sectorial'],['Stock','Existencia registrada','Servicio común de stock'],['Consumo','Cantidad efectivamente utilizada','Módulo sectorial'],['Costo imputado','Destino contable del importe','Contabilidad / imputaciones']])+'</div>';
@@ -258,14 +286,33 @@ function newArticle(){
 function newSupplier(){
  modal("Alta provisional de proveedor",'<div class="notice info"><strong>Autonomía de Contabilidad (simulada)</strong>En el diseño aprobado, usuarios habilitados de Contabilidad podrán completar el alta ordinaria en el Maestro Central sin intervención del administrador general. Esta demo no modifica el maestro real.</div><div class="form-grid">'+field("Razón social","name","Razón social completa")+field("Nombre comercial","trade","Nombre comercial")+field("CUIT / identificador","tax","00-00000000-0")+field("Localidad","city","Localidad")+field("Condición fiscal","taxcondition","Según constancia")+field("Correo de contacto","email","correo@ejemplo.com","")+'</div>',"Crear proveedor provisional","save-supplier");
 }
-function newService(){
- modal("Registrar servicio o gasto",'<div class="notice info">Los servicios y gastos no generan stock. El registro se vincula con su comprobante y su imputación.</div><div class="form-grid">'+field("Concepto","name","Ej. Flete de mercadería")+field("Proveedor","provider","Razón social")+field("Fecha","date","","2026-11-27","date")+field("Importe","amount","0,00")+selectField("Sector / destino inicial","sector",sectors)+selectField("Estado","status",["Pendiente de imputación","Revisado"])+'</div>',"Guardar registro","save-service");
+function newService(serviceId){
+ const existing=serviceId?(data.services||[]).find(x=>x.id===serviceId):null;
+ const categoryOptions=(data.categories||[]).filter(x=>typeof x==="string"||x.active!==false).map(x=>typeof x==="string"?x:x.name).map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
+ const sectorOptions=[...new Set([...sectors,"Empaque convencional","Empaque orgánico","Gastos Generales / Corporativos"])].map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
+ const centerOptions=(data.costCenters||[]).filter(x=>x.active!==false).map(x=>'<option value="'+esc(x.sector+" / "+x.name)+'">'+esc(x.sector+" / "+x.name)+'</option>').join("");
+ const current=(existing&&existing.lines)|| (existing?[{category:"Mantenimiento",sector:existing.sector||"Gastos Generales / Corporativos",costCenter:"",amount:Number(existing.amount||0)}]:[]);
+ const lineFields=Array.from({length:5},(_,i)=>{const line=current[i]||{};const cats='<option value="">— Sin utilizar —</option>'+categoryOptions;const secs='<option value="">— Sin asignar —</option>'+sectorOptions;const centers='<option value="">Sin centro específico</option>'+centerOptions;return '<div class="card" style="padding:12px;margin:8px 0"><strong>Concepto '+(i+1)+'</strong><div class="form-grid" style="margin-top:8px"><div class="field"><label>Categoría</label><select name="line_category_'+i+'">'+cats.replace('value="'+esc(line.category||"")+'"','value="'+esc(line.category||"")+'" selected')+'</select></div><div class="field"><label>Sector</label><select name="line_sector_'+i+'">'+secs.replace('value="'+esc(line.sector||"")+'"','value="'+esc(line.sector||"")+'" selected')+'</select></div><div class="field"><label>Centro de costos (opcional)</label><select name="line_center_'+i+'">'+centers.replace('value="'+esc(line.costCenter||"")+'"','value="'+esc(line.costCenter||"")+'" selected')+'</select></div>'+field("Importe del concepto","line_amount_"+i,"0,00",line.amount==null?"":String(line.amount),"number")+'</div></div>'}).join("");
+ const docOptions=(data.docs||[]).map(x=>'<option value="'+esc(x.id)+'" '+(existing&&existing.documentId===x.id?'selected':'')+'>'+esc(x.id+" · "+x.type+" "+x.number+" · "+x.supplier)+'</option>').join("");
+ modal(existing?"Editar servicio o gasto "+existing.id:"Registrar servicio o gasto",'<div class="notice info">Cargá el documento una sola vez y distribuí sus conceptos. Los renglones sin importe se ignoran; el total imputado debe coincidir con el total del gasto.</div><div class="form-grid">'+field("Concepto general","name","Ej. Servicio de mantenimiento",existing?existing.name:"")+field("Proveedor","provider","Razón social",existing?existing.provider:"")+field("Fecha","date","",existing?existing.date:"2026-11-27","date")+field("Importe total","amount","0,00",existing?String(existing.amount):"","number")+'<div class="field full"><label>Comprobante relacionado (opcional)</label><select name="documentId"><option value="">Sin vincular</option>'+docOptions+'</select></div></div><div class="card" style="padding:12px;margin-top:12px"><strong>Distribución por concepto</strong><p class="hint">Asigná categoría, sector y, si corresponde, centro de costos. Podés dejar filas vacías.</p>'+lineFields+'</div><div class="field"><label>Estado</label><select name="status"><option '+(!existing||existing.status==="Pendiente de imputación"?'selected':'')+'>Pendiente de imputación</option><option '+(existing&&existing.status==="Revisado"?'selected':'')+'>Revisado</option></select></div><input type="hidden" name="service_id" value="'+(existing?esc(existing.id):"")+'">',existing?"Guardar cambios":"Validar y guardar","save-service");
 }
-function newImputation(operation){
- const op=operation||"OP-0042";
- const body='<div class="notice info">Elegí el criterio para esta operación. Los datos se guardan localmente en la demo.</div><div class="form-grid">'+selectField("Operación","operation",data.purchases.map(x=>x.id+" · "+x.supplier))+selectField("Modalidad","mode",["Por porcentajes","Por importes","Por cantidades"])+field("Importe base (ARS)","total","1000000","1000000","number")+field("Cantidad base (si corresponde)","quantity","100","100","number")+'</div><div class="hint">Distribución de ejemplo: Empaque, Frigorífico y Administración. Completá los valores según la modalidad seleccionada.</div><div class="form-grid" style="margin-top:12px">'+field("Empaque","v1","62","62","number")+field("Frigorífico","v2","38","38","number")+field("Administración","v3","0","0","number")+'</div><p class="hint">Porcentajes: total 100. Importes: suma igual al importe base. Cantidades: suma igual a la cantidad base. Las cuentas y centros de costo oficiales todavía no están configurados en esta demo.</p>';
- modal("Nueva imputación",body,"Validar y guardar","save-imputation");
- const sel=document.querySelector('[name="operation"]');if(sel){const idx=data.purchases.findIndex(x=>x.id===op);if(idx>=0)sel.selectedIndex=idx}
+function newImputation(operation,imputationId,ruleId){
+ const existing=imputationId?data.imputations.find(x=>x.id===imputationId):null;
+ const selectedRule=ruleId?(data.distributionRules||[]).find(x=>x.id===ruleId):null;
+ const op=(existing&&existing.operation)||operation||"OP-0042";
+ const destinations=[...new Set([...sectors,"Empaque convencional","Empaque orgánico","Gastos Generales / Corporativos"])];
+ const current=(existing&&existing.rows)||(selectedRule&&selectedRule.rows)||[{sector:"Empaque",value:62},{sector:"Frigorífico",value:38}];
+ const baseTotal=existing?Number(existing.total||0):1000000;
+ const ruleMode=selectedRule&&selectedRule.mode;
+ const mode=existing?(existing.mode==="Porcentajes"?"Por porcentajes":existing.mode==="Cantidades"?"Por cantidades":"Por importes"):ruleMode?(ruleMode==="Porcentajes"?"Por porcentajes":ruleMode==="Cantidades"?"Por cantidades":"Por importes"):"Por porcentajes";
+ const rows=Array.from({length:6},(_,i)=>{
+  const r=current[i]||{sector:"",value:""};
+  return '<div class="form-grid" style="margin-top:8px">'+selectField("Destino "+(i+1),"destination_"+i,["",...destinations]).replace('<option value="">','<option value="" selected>— Sin asignar —</option>').replace('value="'+esc(r.sector)+'"','value="'+esc(r.sector)+'" selected')+field("Valor "+(i+1),"value_"+i,"0",r.value==null?"":String(r.value),"number")+'</div>';
+ }).join("");
+ const body='<div class="notice info"><strong>Distribución por destino</strong>Elegí los destinos necesarios. Las filas vacías se ignoran. La suma debe coincidir con la base según la modalidad elegida.</div><div class="form-grid">'+selectField("Operación","operation",data.purchases.map(x=>x.id+" · "+x.supplier))+selectField("Modalidad","mode",["Por porcentajes","Por importes","Por cantidades"])+field("Importe base (ARS)","total","1000000",String(baseTotal),"number")+field("Cantidad base (si corresponde)","quantity","100",existing&&existing.quantity?String(existing.quantity):"100","number")+'</div><div class="hint" style="margin-top:12px">Podés distribuir entre cualquier sector disponible y conservar Gastos Generales / Corporativos como destino propio.</div>'+rows+'<div class="hint">Porcentajes: suma 100. Importes: suma igual al importe base. Cantidades: suma igual a la cantidad base. La edición conserva el identificador de la imputación.</div><input type="hidden" name="imputation_id" value="'+(existing?esc(existing.id):"")+'">';
+ modal(existing?"Editar imputación "+existing.id:"Nueva imputación",body,existing?"Guardar cambios":"Validar y guardar","save-imputation");
+ const opSel=document.querySelector('[name="operation"]');if(opSel){const idx=data.purchases.findIndex(x=>x.id===op);if(idx>=0)opSel.selectedIndex=idx}
+ const modeSel=document.querySelector('[name="mode"]');if(modeSel)modeSel.value=mode;
 }
 function supplierDetail(id){
  const s=data.suppliers.find(x=>x.id===id);if(!s)return;
@@ -302,16 +349,69 @@ function handleSubmit(form){
   data.suppliers.push(s);save();closeModal();render();toast("Proveedor provisional creado en la demo.");return;
  }
  if(action==="save-service"){
-  data.services.push({id:"SG-"+String(data.services.length+1).padStart(3,"0"),name:v.name,provider:v.provider,date:v.date,amount:Number(v.amount||0),sector:v.sector,status:v.status});
-  save();closeModal();render();toast("Servicio/gasto agregado en la demo.");return;
+  const total=Number(v.amount||0),lines=[];
+  for(let i=0;i<5;i++){
+   const amount=Number(v["line_amount_"+i]||0),category=String(v["line_category_"+i]||"").trim(),sector=String(v["line_sector_"+i]||"").trim(),costCenter=String(v["line_center_"+i]||"").trim();
+   if(!amount&&!category&&!sector&&!costCenter)continue;
+   if(amount<=0||!category||!sector){toast("Cada concepto utilizado debe tener importe, categoría y sector.");return}
+   if(costCenter&&!costCenter.startsWith(sector+" / ")){toast("El centro de costos debe pertenecer al sector seleccionado.");return}
+   lines.push({category,sector,costCenter,amount});
+  }
+  if(total<=0){toast("El importe total debe ser mayor que cero.");return}
+  if(!lines.length){toast("Cargá al menos un concepto con su imputación.");return}
+  const distributed=lines.reduce((sum,x)=>sum+x.amount,0);
+  if(Math.abs(distributed-total)>.01){toast("Los conceptos suman "+money(distributed)+" y el total del gasto es "+money(total)+". Corregí la diferencia.");return}
+  const linkedDoc=data.docs.find(x=>x.id===v.documentId);
+  const existing=v.service_id?(data.services||[]).find(x=>x.id===v.service_id):null;
+  const record={name:v.name,provider:v.provider,date:v.date,amount:total,documentId:v.documentId||"",sector:[...new Set(lines.map(x=>x.sector))].join(" / "),lines,status:v.status||"Pendiente de imputación"};
+  if(existing){Object.assign(existing,record);existing.history=existing.history||[];existing.history.unshift(new Date().toISOString()+" · Servicio/gasto modificado en demo");}
+  else{record.id="SG-"+String(data.services.length+1).padStart(3,"0");record.history=[new Date().toISOString()+" · Servicio/gasto creado en demo"];data.services.push(record);}
+  if(linkedDoc){linkedDoc.expenseId=record.id;}
+  save();closeModal();render();toast(existing?"Servicio/gasto actualizado.":"Servicio/gasto guardado con distribución validada.");return;
+ }
+ if(action==="save-category"){
+  const name=String(v.name||"").trim();
+  if(!name){toast("Ingresá un nombre de categoría.");return}
+  data.categories=(data.categories||[]).map(c=>typeof c==="string"?{name:c,active:true}:c);
+  if(data.categories.some(c=>c.active!==false&&c.name.toLowerCase()===name.toLowerCase())){toast("La categoría ya existe.");return}
+  data.categories.push({name:name,active:true});
+  save();closeModal();render();toast("Categoría agregada a la demo.");return;
+ }
+ if(action==="save-center"){
+  const name=String(v.name||"").trim(),sector=String(v.sector||"").trim();
+  if(!name||!sector){toast("Completá sector y nombre del centro.");return}
+  data.costCenters=data.costCenters||[];
+  if(data.costCenters.some(x=>x.active!==false&&x.sector===sector&&x.name.toLowerCase()===name.toLowerCase())){toast("Ese centro ya existe para el sector.");return}
+  data.costCenters.push({id:"CC-"+String(data.costCenters.length+1).padStart(3,"0"),sector,name,active:true});
+  save();closeModal();render();toast("Centro de costos agregado a la demo.");return;
  }
  if(action==="save-imputation"){
-  const mode=v.mode,total=Number(v.total||0),qty=Number(v.quantity||0),vals=[Number(v.v1||0),Number(v.v2||0),Number(v.v3||0)],names=["Empaque","Frigorífico","Administración"];
-  const sum=vals.reduce((a,b)=>a+b,0),target=mode==="Por porcentajes"?100:mode==="Por importes"?total:qty;
+  const mode=v.mode,total=Number(v.total||0),qty=Number(v.quantity||0);
+  const target=mode==="Por porcentajes"?100:mode==="Por importes"?total:qty;
+  const rows=[];
+  for(let i=0;i<6;i++){
+   const destination=String(v["destination_"+i]||"").trim(),value=Number(v["value_"+i]||0);
+   if(!destination||!value)continue;
+   if(value<0){toast("No se admiten valores negativos en una distribución.");return}
+   if(rows.some(x=>x.sector===destination)){toast("El destino "+destination+" está repetido. Agrupá sus importes en una sola fila.");return}
+   const percent=mode==="Por porcentajes"?value:mode==="Por importes"?(total?value/total*100:0):(qty?value/qty*100:0);
+   const amount=mode==="Por importes"?value:total*(mode==="Por porcentajes"?value/100:(qty?value/qty:0));
+   rows.push({sector:destination,value:value,percent:percent,amount:amount});
+  }
+  const sum=rows.reduce((a,b)=>a+b.value,0);
+  if(!rows.length){toast("Agregá al menos un destino y un valor.");return}
+  if(target<=0){toast("La base de distribución debe ser mayor que cero.");return}
   if(Math.abs(sum-target)>.01){toast("La distribución suma "+sum+" y debe coincidir con "+target+" para la modalidad elegida.");return}
-  const rows=vals.map((n,i)=>({sector:names[i],value:n,percent:mode==="Por porcentajes"?n:mode==="Por importes"?(total?n/total*100:0):(qty?n/qty*100:0),amount:mode==="Por importes"?n:total*(mode==="Por porcentajes"?n/100:(qty?n/qty:0))})).filter(x=>x.value>0);
-  data.imputations.push({id:"IM-"+String(data.imputations.length+1).padStart(3,"0"),operation:v.operation.split(" · ")[0],concept:"Distribución de demo",mode:mode,total:total,rows:rows,status:"Pendiente de revisión"});
-  save();closeModal();render();toast("Imputación guardada como pendiente de revisión.");return;
+  const operation=String(v.operation||"").split(" · ")[0],existing=v.imputation_id?data.imputations.find(x=>x.id===v.imputation_id):null;
+  if(existing){
+   existing.operation=operation;existing.mode=mode==="Por porcentajes"?"Porcentajes":mode==="Por cantidades"?"Cantidades":"Importes";
+   existing.total=total;existing.quantity=qty;existing.rows=rows;existing.status="Pendiente de revisión";
+   existing.history=existing.history||[];existing.history.unshift(new Date().toISOString()+" · Distribución modificada en demo");
+  }else{
+   data.imputations.push({id:"IM-"+String(data.imputations.length+1).padStart(3,"0"),operation:operation,concept:"Distribución de demo",mode:mode==="Por porcentajes"?"Porcentajes":mode==="Por cantidades"?"Cantidades":"Importes",total:total,quantity:qty,rows:rows,status:"Pendiente de revisión",history:[new Date().toISOString()+" · Distribución creada en demo"]});
+  }
+  const purchase=data.purchases.find(x=>x.id===operation);if(purchase)purchase.imputation="Pendiente";
+  save();closeModal();render();toast(existing?"Imputación actualizada y enviada a revisión.":"Imputación guardada como pendiente de revisión.");return;
  }
 }
 function closeModal(){document.getElementById("modal-root").innerHTML=""}
@@ -337,9 +437,19 @@ document.addEventListener("click",function(e){
  if(act==="new-article")newArticle();
  if(act==="new-supplier")newSupplier();
  if(act==="new-service")newService();
+ if(act==="edit-service")newService(a.dataset.id);
  if(act==="new-imputation")newImputation(a.dataset.operation);
- if(act==="edit-imputation"){const im=data.imputations.find(x=>x.id===a.dataset.id);if(im)toast("La imputación "+im.id+" está disponible para consulta; edición detallada pendiente en esta demo.")}
+ if(act==="edit-imputation"){const im=data.imputations.find(x=>x.id===a.dataset.id);if(im)newImputation(im.operation,im.id)}
+ if(act==="save-current-rule"){const im=data.imputations[data.imputations.length-1];if(!im){toast("Primero creá una imputación.");return}const name=prompt("Nombre para reutilizar este criterio");if(name&&name.trim()){data.distributionRules=data.distributionRules||[];data.distributionRules.push({id:"DR-"+String(data.distributionRules.length+1).padStart(3,"0"),name:name.trim(),mode:im.mode,rows:im.rows.map(x=>({sector:x.sector,value:x.value??x.percent}))});save();render();toast("Criterio guardado.");}}
+ if(act==="save-rule"){const im=data.imputations.find(x=>x.id===a.dataset.id);if(im){const name=prompt("Nombre para reutilizar esta distribución");if(name&&name.trim()){data.distributionRules=data.distributionRules||[];data.distributionRules.push({id:"DR-"+String(data.distributionRules.length+1).padStart(3,"0"),name:name.trim(),mode:im.mode,rows:im.rows.map(x=>({sector:x.sector,value:x.value??x.percent}))});save();render();toast("Criterio guardado desde "+im.id+".");}}}
+ if(act==="use-rule"){const rule=(data.distributionRules||[]).find(x=>x.id===a.dataset.id);if(rule)newImputation(null,null,rule.id);}
+ if(act==="delete-rule"){data.distributionRules=(data.distributionRules||[]).filter(x=>x.id!==a.dataset.id);save();render();toast("Criterio eliminado de la demo.");}
+ if(act==="new-category"){modal("Agregar categoría de gasto",field("Nombre de categoría","name","Ej. Electricidad"),"Guardar categoría","save-category");}
+ if(act==="disable-category"){const name=a.dataset.name;data.categories=(data.categories||[]).map(c=>typeof c==="string"?(c===name?{name:c,active:false}:c):(c.name===name?{...c,active:false}:c));save();render();toast("Categoría deshabilitada; se conservan referencias históricas.");}
+ if(act==="new-center"){modal("Agregar centro de costos",'<div class="form-grid">'+selectField("Sector","sector",[...sectors,"Empaque convencional","Empaque orgánico","Gastos Generales / Corporativos"])+field("Nombre del centro","name","Ej. Sala de máquinas")+'</div>',"Guardar centro","save-center");}
+ if(act==="delete-center"){const c=(data.costCenters||[]).find(x=>x.id===a.dataset.id);if(c){c.active=false;save();render();toast("Centro deshabilitado; se conserva en el historial.");}}
  if(act==="pick-reader-json"){const input=document.getElementById("reader-json");if(input)input.click()}
+ if(act==="open-camera"){const input=document.getElementById("camera-capture");if(input)input.click()}
  if(act==="doc-view")viewReaderDocument(a.dataset.doc);
  if(act==="doc-suggest")suggestions(a.dataset.doc);
  if(act==="suggest-link"){const x=data.purchases.find(x=>x.id===detailId);if(x){const d=data.docs.find(d=>d.id===x.docs[0]);if(d)suggestions(d.id);else toast("Esta operación no tiene comprobantes para sugerir.")}}
