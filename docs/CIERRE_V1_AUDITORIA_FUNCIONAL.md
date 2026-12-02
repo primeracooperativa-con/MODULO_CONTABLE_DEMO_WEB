@@ -351,3 +351,10 @@ Se incorporó en la sección Comprobantes una acción específica **“Fotografi
 **Alcance actual:** una fotografía por captura/lectura. Para varias páginas, se deben procesar las páginas como lecturas separadas por ahora; todavía no se construye un PDF multipágina desde una secuencia de fotos. El comportamiento exacto del selector/cámara depende del navegador y del dispositivo, y requiere prueba en un teléfono real con la demo servida por HTTPS.
 
 Se agregó un caso Playwright que verifica la transferencia de un archivo de imagen al lector embebido y la habilitación de “Leer automáticamente”. El test automatizado simula la selección de archivo; no reemplaza la prueba física de la cámara del teléfono.
+
+
+## 20. Corrección detectada por pruebas automatizadas
+
+La prueba de edición encontró que el controlador enviaba el identificador del servicio en el segundo argumento, mientras que el formulario actualizado lo recibe en el primero. Se corrigió la llamada para que abra el registro seleccionado y mantenga su identificador. También se agregó concurrencia/cancelación de ejecuciones duplicadas y un límite de duración al workflow para evitar colas de pruebas superpuestas.
+
+La siguiente ejecución del workflow sobre el commit corregido debe confirmar los ocho recorridos, incluido el caso nuevo de transferencia de imagen al lector. Hasta que termine, no se registra un resultado aprobado.
