@@ -254,3 +254,36 @@ Antes de considerar cerrada esta mejora se deben ejecutar pruebas de navegador p
 8. Confirmar que la imputación modificada vuelve a pendiente de revisión.
 
 La rama contiene el cambio de código, pero estas pruebas de navegador todavía no están certificadas.
+
+
+## 12. Segundo paquete de mejoras de la demo
+
+**Commits:** `70a925e6a9994e04c44bbd39b98df1c4dfcd5a89`, `10f77a5b4d3e331fb0b0bbf169bd4eee8bb543a3`, `aee9d7539f67d075baf38fcea106901cc4eb0607`, `bb6562bafaa7c5fdd438ba9a9ffc024820940c63`.
+
+Se incorporaron en la rama de cierre:
+
+- Alta de servicios/gastos con hasta cinco conceptos imputables.
+- Por cada concepto: categoría, sector, centro de costos e importe.
+- Control de integridad: cada concepto utilizado requiere importe, categoría y sector; los centros deben pertenecer al sector elegido; la suma de conceptos debe coincidir con el total.
+- Asociación opcional con un comprobante ya existente.
+- Edición de servicios/gastos conservando su ID e historial de cambios.
+- Catálogo inicial de categorías y centros de costos ficticios para demostrar la estructura, sin presentarlos como catálogo oficial aprobado.
+- Alta de centros de costos y deshabilitación lógica conservando la referencia histórica.
+- Catálogo de criterios de distribución reutilizables; el formulario de imputación permite precargar el criterio seleccionado.
+
+**Límites:** el catálogo de categorías inicial y los centros son datos de demostración; no se deben tomar como lista definitiva de sectores, categorías contables o centros reales. Las reglas guardadas todavía deben verificarse en una prueba integral de aplicación, y la persistencia sigue siendo local.
+
+## 13. Estado actualizado
+
+Se completaron mejoras sustanciales en la demo para imputaciones y servicios/gastos, pero la V1 no puede declararse lista para producción ni para integración definitiva porque continúan pendientes:
+
+- prueba automatizada/de navegador de los recorridos nuevos;
+- definición y conexión de los catálogos oficiales;
+- especificación detallada de campos y estados de los bloques A-C;
+- contrato real con la API y el Maestro Central;
+- almacenamiento compartido de datos y archivos;
+- autenticación, permisos y auditoría de backend;
+- validación del tratamiento contable de impuestos y totales;
+- sustitución de informes ilustrativos por consultas reales.
+
+No se fusionó la rama ni se modificó `main`.
