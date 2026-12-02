@@ -223,9 +223,12 @@ function renderSuppliers(){
  const q=document.getElementById("supplier-search");q.addEventListener("input",()=>document.querySelectorAll("#content tbody tr").forEach((tr,i)=>{const s=data.suppliers[i];tr.style.display=(s.name+" "+s.tax+" "+s.trade).toLowerCase().includes(q.value.toLowerCase())?"":"none"}));
 }
 function renderServices(){
- const rows=data.services.map(s=>'<tr><td><span class="main-text">'+esc(s.name)+'</span><span class="sub-text">'+s.id+'</span></td><td>'+esc(s.provider)+'</td><td>'+date(s.date)+'</td><td>'+esc(s.sector)+'</td><td>'+money(s.amount)+'</td><td>'+tag(s.status)+'</td></tr>').join("");
- const body='<div class="notice info"><strong>Sección independiente de Artículos</strong>Servicios y gastos no generan existencias ni movimientos de stock. Comparten proveedor, comprobantes e imputaciones.</div><div class="card">'+table(["Concepto","Proveedor","Fecha","Sector","Importe","Estado"],rows)+'</div>';
- pageShell("Servicios y Gastos","Registro documental de fletes, reparaciones, mantenimiento, servicios y otros gastos.",btn("＋ Registrar servicio/gasto","new-service","primary"),body);
+ const rows=data.services.map(s=>{
+  const lines=(s.lines||[]).map(x=>esc(x.category)+" · "+esc(x.sector)+(x.costCenter?" / "+esc(x.costCenter):"")+" · "+money(x.amount)).join("<br>");
+  return '<tr><td><span class="main-text">'+esc(s.name)+'</span><span class="sub-text">'+s.id+(s.documentId?" · "+esc(s.documentId):"")+'</span></td><td>'+esc(s.provider)+'</td><td>'+date(s.date)+'</td><td>'+((s.lines||[]).length?lines:esc(s.sector||"Pendiente"))+'</td><td>'+money(s.amount)+'</td><td>'+tag(s.status)+'</td></tr>';
+ }).join("");
+ const body='<div class="notice info"><strong>Servicios y gastos sin stock</strong>Se registran una sola vez y pueden distribuirse por concepto entre categorías, sectores y centros de costos. Esta demo conserva datos locales ficticios.</div><div class="card">'+table(["Concepto / referencia","Proveedor","Fecha","Imputación por concepto","Total","Estado"],rows)+'</div>';
+ pageShell("Servicios y Gastos","Registro de gastos y servicios con distribución por concepto, sector y centro de costos.",btn("＋ Registrar servicio/gasto","new-service","primary"),body);
 }
 function renderImputations(){
  const rows=data.imputations.map(m=>'<tr><td><span class="main-text">'+esc(m.id)+'</span><span class="sub-text">'+esc(m.operation)+' · '+esc(m.concept)+'</span></td><td>'+esc(m.mode)+'</td><td>'+money(m.total)+'</td><td>'+m.rows.map(r=>esc(r.sector)+" "+Number(r.percent||0).toFixed(2).replace(/\\.?0+$/,"")+"%").join("<br>")+'</td><td>'+tag(m.status)+'</td><td><button class="link-btn" data-action="edit-imputation" data-id="'+esc(m.id)+'">Editar</button></td></tr>').join("");
@@ -259,7 +262,12 @@ function newSupplier(){
  modal("Alta provisional de proveedor",'<div class="notice info"><strong>Autonomía de Contabilidad (simulada)</strong>En el diseño aprobado, usuarios habilitados de Contabilidad podrán completar el alta ordinaria en el Maestro Central sin intervención del administrador general. Esta demo no modifica el maestro real.</div><div class="form-grid">'+field("Razón social","name","Razón social completa")+field("Nombre comercial","trade","Nombre comercial")+field("CUIT / identificador","tax","00-00000000-0")+field("Localidad","city","Localidad")+field("Condición fiscal","taxcondition","Según constancia")+field("Correo de contacto","email","correo@ejemplo.com","")+'</div>',"Crear proveedor provisional","save-supplier");
 }
 function newService(){
- modal("Registrar servicio o gasto",'<div class="notice info">Los servicios y gastos no generan stock. El registro se vincula con su comprobante y su imputación.</div><div class="form-grid">'+field("Concepto","name","Ej. Flete de mercadería")+field("Proveedor","provider","Razón social")+field("Fecha","date","","2026-11-27","date")+field("Importe","amount","0,00")+selectField("Sector / destino inicial","sector",sectors)+selectField("Estado","status",["Pendiente de imputación","Revisado"])+'</div>',"Guardar registro","save-service");
+ const categoryOptions=(data.categories||["Servicios","Mantenimiento","Insumos","Combustibles","Honorarios","Seguros","Impuestos","Gastos bancarios","Otros"]).map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
+ const sectorOptions=[...new Set([...sectors,"Gastos Generales / Corporativos"])].map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");
+ const centerOptions=(data.costCenters||[]).map(x=>'<option value="'+esc(x.name)+'">'+esc(x.sector+" / "+x.name)+'</option>').join("");
+ const lineFields=Array.from({length:5},(_,i)=>'<div class="card" style="padding:12px;margin:8px 0"><strong>Concepto '+(i+1)+'</strong><div class="form-grid" style="margin-top:8px"><div class="field"><label>Categoría</label><select name="line_category_'+i+'"><option value="">— Sin utilizar —</option>'+categoryOptions+'</select></div><div class="field"><label>Sector</label><select name="line_sector_'+i+'"><option value="">— Sin asignar —</option>'+sectorOptions+'</select></div><div class="field"><label>Centro de costos (opcional)</label><select name="line_center_'+i+'"><option value="">Sin centro específico</option>'+centerOptions+'</select></div>'+field("Importe del concepto","line_amount_"+i,"0,00","","number")+'</div></div>').join("");
+ const docOptions=(data.docs||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.id+" · "+x.type+" "+x.number+" · "+x.supplier)+'</option>').join("");
+ modal("Registrar servicio o gasto",'<div class="notice info">Cargá el documento una sola vez y distribuí sus conceptos. Los renglones sin importe se ignoran; el total imputado debe coincidir con el total del gasto.</div><div class="form-grid">'+field("Concepto general","name","Ej. Servicio de mantenimiento")+field("Proveedor","provider","Razón social")+field("Fecha","date","","2026-11-27","date")+field("Importe total","amount","0,00","","number")+'<div class="field full"><label>Comprobante relacionado (opcional)</label><select name="documentId"><option value="">Sin vincular</option>'+docOptions+'</select></div></div><div class="card" style="padding:12px;margin-top:12px"><strong>Distribución por concepto</strong><p class="hint">Asigná categoría, sector y, si corresponde, centro de costos. Podés dejar filas vacías.</p>'+lineFields+'</div><div class="field"><label>Estado</label><select name="status"><option>Pendiente de imputación</option><option>Revisado</option></select></div>',"Validar y guardar","save-service");
 }
 function newImputation(operation,imputationId){
  const existing=imputationId?data.imputations.find(x=>x.id===imputationId):null;
@@ -312,8 +320,21 @@ function handleSubmit(form){
   data.suppliers.push(s);save();closeModal();render();toast("Proveedor provisional creado en la demo.");return;
  }
  if(action==="save-service"){
-  data.services.push({id:"SG-"+String(data.services.length+1).padStart(3,"0"),name:v.name,provider:v.provider,date:v.date,amount:Number(v.amount||0),sector:v.sector,status:v.status});
-  save();closeModal();render();toast("Servicio/gasto agregado en la demo.");return;
+  const total=Number(v.amount||0),lines=[];
+  for(let i=0;i<5;i++){
+   const amount=Number(v["line_amount_"+i]||0),category=String(v["line_category_"+i]||"").trim(),sector=String(v["line_sector_"+i]||"").trim(),costCenter=String(v["line_center_"+i]||"").trim();
+   if(!amount&&!category&&!sector&&!costCenter)continue;
+   if(amount<=0||!category||!sector){toast("Cada concepto utilizado debe tener importe, categoría y sector.");return}
+   lines.push({category,sector,costCenter,amount});
+  }
+  if(total<=0){toast("El importe total debe ser mayor que cero.");return}
+  if(!lines.length){toast("Cargá al menos un concepto con su imputación.");return}
+  const distributed=lines.reduce((sum,x)=>sum+x.amount,0);
+  if(Math.abs(distributed-total)>.01){toast("Los conceptos suman "+money(distributed)+" y el total del gasto es "+money(total)+". Corregí la diferencia.");return}
+  const linkedDoc=data.docs.find(x=>x.id===v.documentId);
+  data.services.push({id:"SG-"+String(data.services.length+1).padStart(3,"0"),name:v.name,provider:v.provider,date:v.date,amount:total,documentId:v.documentId||"",sector:[...new Set(lines.map(x=>x.sector))].join(" / "),lines,status:v.status||"Pendiente de imputación",history:[new Date().toISOString()+" · Servicio/gasto creado en demo"]});
+  if(linkedDoc){linkedDoc.expenseId="SG-"+String(data.services.length).padStart(3,"0");}
+  save();closeModal();render();toast("Servicio/gasto guardado con distribución validada.");return;
  }
  if(action==="save-imputation"){
   const mode=v.mode,total=Number(v.total||0),qty=Number(v.quantity||0);
