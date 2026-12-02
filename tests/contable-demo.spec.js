@@ -116,3 +116,18 @@ test('persistencia local: conserva registros luego de recargar', async ({ page }
   await page.locator('[data-page="servicios"]').click();
   await expect(page.locator('#content')).toContainText('Gasto persistente');
 });
+
+
+test('comprobantes: la captura de cámara entrega la imagen al lector V16.1', async ({ page }) => {
+  await page.locator('[data-page="comprobantes"]').click();
+  const frame = page.frameLocator('#reader-frame');
+  await expect(frame.locator('#file')).toBeAttached();
+  await page.locator('#camera-capture').setInputFiles({
+    name: 'factura-camara-demo.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9])
+  });
+  await expect(frame.locator('#fileLabel')).toContainText('factura-camara-demo.jpg');
+  await expect(frame.locator('#read')).toBeEnabled();
+  await expect(page.locator('#camera-status')).toContainText('Ahora presioná');
+});
