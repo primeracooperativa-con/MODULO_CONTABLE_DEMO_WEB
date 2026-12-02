@@ -437,7 +437,7 @@ document.addEventListener("click",function(e){
  if(act==="new-article")newArticle();
  if(act==="new-supplier")newSupplier();
  if(act==="new-service")newService();
- if(act==="edit-service")newService(null,a.dataset.id);
+ if(act==="edit-service")newService(a.dataset.id);
  if(act==="new-imputation")newImputation(a.dataset.operation);
  if(act==="edit-imputation"){const im=data.imputations.find(x=>x.id===a.dataset.id);if(im)newImputation(im.operation,im.id)}
  if(act==="save-current-rule"){const im=data.imputations[data.imputations.length-1];if(!im){toast("Primero creá una imputación.");return}const name=prompt("Nombre para reutilizar este criterio");if(name&&name.trim()){data.distributionRules=data.distributionRules||[];data.distributionRules.push({id:"DR-"+String(data.distributionRules.length+1).padStart(3,"0"),name:name.trim(),mode:im.mode,rows:im.rows.map(x=>({sector:x.sector,value:x.value??x.percent}))});save();render();toast("Criterio guardado.");}}
