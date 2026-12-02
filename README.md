@@ -2,6 +2,13 @@
 
 Demo funcional para validar con datos ficticios los circuitos del Módulo Contable de Primera Cooperativa.
 
+
+## Demo en línea
+
+[**Abrir Demo Módulo Contable V1**](https://primeracooperativa-con.github.io/MODULO_CONTABLE_DEMO_WEB/demo-contable/)
+
+La demo se publica desde GitHub Pages. Para la captura desde cámara, abrir el enlace en el navegador del teléfono y autorizar el acceso a la cámara.
+
 ## Abrir la demo
 
 El punto de entrada es [demo-contable/index.html](demo-contable/index.html).
